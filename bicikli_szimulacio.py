@@ -24,9 +24,7 @@ u_old = 10.0
 v_old = 0.0
 psi_dot_old = 0.0
 
-# ==================================================
-# Matematikai modell (Doksi szerint + nullával osztás védelem)
-# ==================================================
+# Matematikai modell 
 def lagrange(q, q_dot, delta_f, delta_r, v, u):
     xs_val, ys_val, psi_val = q
     
@@ -62,9 +60,7 @@ def lagrange(q, q_dot, delta_f, delta_r, v, u):
 
     return np.array([xs_dot_new, ys_dot_new, psi_dot_new])
 
-# ==================================================
 # GUI és Grafika
-# ==================================================
 root = tk.Tk()
 root.title("Jármű gyorsulásmező hőtérkép")
 
@@ -118,9 +114,7 @@ ax.set_xlabel("X [m]")
 ax.set_ylabel("Y [m]")
 ax.grid(True, linestyle='--', alpha=0.5)
 
-# ==================================================
 # Frissítési függvény 
-# ==================================================
 def update_plot():
     global xs_dot, ys_dot, psi_dot, xs, ys, psi
     global u_old, v_old, psi_dot_old
@@ -147,7 +141,7 @@ def update_plot():
         u_dot = (u_new - u_old) / dt
         v_dot = (v_new - v_old) / dt
 
-        # 3. Súlypont gyorsulása a szakdolgozat (8)-(9) egyenletei alapján:
+        # 3. Súlypont gyorsulása:
         ax_s = u_dot - v_new * psi_dot_val
         ay_s = v_dot + u_new * psi_dot_val
 
