@@ -4,18 +4,14 @@ from matplotlib.patches import Rectangle
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import tkinter as tk
 
-# ==================================================
 # Paraméterek (SI mértékegységekben: méter, másodperc)
-# ==================================================
 L = 3.0  # body-length [m]
 w = 1.8  # body-width [m]
 a = 1.2  # [m]
 b = L - a  # [m]
 dt = 0.01
 
-# ==================================================
 # Kezdeti állapot és mentett előző értékek
-# ==================================================
 xs, ys, psi = b, w / 2.0, 0.0
 xs_dot, ys_dot, psi_dot = 0.0, 0.0, 0.0
 
@@ -81,11 +77,11 @@ slider_v = tk.Scale(control_frame, from_=-50, to=50, orient=tk.HORIZONTAL, label
 slider_v.set(0.0)
 slider_v.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
-slider_df = tk.Scale(control_frame, from_=-30, to=30, orient=tk.HORIZONTAL, label="delta_f (fok)", resolution=0.5, command=lambda x: update_plot())
+slider_df = tk.Scale(control_frame, from_=-45, to=45, orient=tk.HORIZONTAL, label="delta_f (fok)", resolution=0.5, command=lambda x: update_plot())
 slider_df.set(5.0)
 slider_df.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
-slider_dr = tk.Scale(control_frame, from_=-30, to=30, orient=tk.HORIZONTAL, label="delta_r (fok)", resolution=0.5, command=lambda x: update_plot())
+slider_dr = tk.Scale(control_frame, from_=-45, to=45, orient=tk.HORIZONTAL, label="delta_r (fok)", resolution=0.5, command=lambda x: update_plot())
 slider_dr.set(0.0)
 slider_dr.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
