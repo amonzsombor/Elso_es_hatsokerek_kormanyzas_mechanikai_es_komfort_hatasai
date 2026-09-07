@@ -1,0 +1,92 @@
+import numpy as np
+import scipy.optimize as opt
+
+# ==================================================
+# Parameterek (SI mertekegysegekben: meter, masodperc)
+# ==================================================
+L = 3.0  # test hossza [m]
+w = 1.8  # test szelessege [m]
+a = 1.2  # sulypont es elso tengely tavolsaga [m]
+b = L - a  # sulypont es hatso tengely tavolsaga [m]
+
+# A vezeto pozicioja a jobb felso sarokban (S sulyponthoz kepest)
+X_driver = a
+Y_driver = w / 2.0
+
+# ==================================================
+# Szimulacios tartomanyok megadasa
+# ==================================================
+u_values = np.linspace(5.0, 25.0, 5)        # Hossziranyu sebesseg [m/s]
+v_values = np.linspace(-2.0, 2.0, 5)        # Keresztiranyu sebesseg [m/s]
+delta_f_deg_values = np.linspace(2.0, 20.0, 10) # Elso kormanszog [fok]
+
+results = []
+
+# ==================================================
+# Keresesi ciklus a parameterterben
+# ==================================================
+for u in u_values:
+    for v in v_values:
+        for df_deg in delta_f_deg_values:
+            df = np.radians(df_deg)
+            
+            # Keresunk egy olyan delta_r-t, ahol a sofor pontjaban minimalis a gyorsulas
+            def driver_acceleration(dr):
+                diff = df - dr
+                
+                if np.abs(np.sin(diff)) < 1e-6:
+                    return 999.0  # Keruljuk az egyenes haladast / nullaval osztast
+                
+                den = a * np.cos(df) * np.sin(dr) + b * np.cos(dr) * np.sin(df)
+                if np.abs(den) < 1e-6:
+                    return 999.0
+                
+                # Szogsebesseg (psi_dot) stationer kanyarodasnal
+                psi_dot = u * np.sin(diff) / den
+                
+                # Stationer allapotban a szoggyorsulas (psi_ddot) es u_dot, v_dot = 0
+                ax_s = -v * psi_dot
+                ay_s = u * psi_dot
+                
+                # Gyorsulas a jobb felso sarokban (X_driver, Y_driver)
+                ax_p = ax_s - (psi_dot**2) * X_driver
+                ay_p = ay_s - (psi_dot**2) * Y_driver
+                
+                return np.sqrt(ax_p**2 + ay_p**2)
+
+            # Optimalis hatso kormanszog (delta_r) keresese
+            res = opt.minimize_scalar(
+                driver_acceleration, 
+                bounds=(np.radians(-20.0), np.radians(20.0)), 
+                method='bounded'
+            )
+            
+            dr_opt_deg = np.degrees(res.x)
+            a_driver_min = res.fun
+            
+            # Eredmeny eltarolasa
+            results.append({
+                'u': u,
+                'v': v,
+                'delta_f_deg': df_deg,
+                'delta_r_deg': dr_opt_deg,
+                'a_driver': a_driver_min
+            })
+
+# ==================================================
+# Eredmenyek rendezese es kiiratasa
+# ==================================================
+results_sorted = sorted(results, key=lambda x: x['a_driver'])
+
+print("=" * 75)
+print("TOP 10 LEGKISEBB GYORSULAST EREDMENYEZO KOMBINACIO A SOFORNEL")
+print("=" * 75)
+print("u [m/s]    | v [m/s]    | delta_f [deg] | delta_r [deg] | a_sofor [m/s2]")
+print("-" * 75)
+
+for item in results_sorted[:10]:
+    print("{:<10.1f} | {:<10.1f} | {:<13.1f} | {:<13.2f} | {:<15.4f}".format(
+        item['u'], item['v'], item['delta_f_deg'], item['delta_r_deg'], item['a_driver']
+    ))
+
+print("=" * 75)
