@@ -9,16 +9,16 @@ w = 1.8  # test szelessege [m]
 a = 1.2  # sulypont es elso tengely tavolsaga [m]
 b = L - a  # sulypont es hatso tengely tavolsaga [m]
 
-# A vezeto pozicioja a jobb felso sarokban (S sulyponthoz kepest)
-X_driver = a
-Y_driver = w / 2.0
+# A vezeto pozicioja a jobb felso sarok  közepén (S sulyponthoz kepest)
+X_driver = a/2.0
+Y_driver = w / 4.0
 
 # ==================================================
 # Szimulacios tartomanyok megadasa
 # ==================================================
-u_values = np.linspace(5.0, 25.0, 5)        # Hossziranyu sebesseg [m/s]
-v_values = np.linspace(-2.0, 2.0, 5)        # Keresztiranyu sebesseg [m/s]
-delta_f_deg_values = np.linspace(2.0, 20.0, 10) # Elso kormanszog [fok]
+u_values = np.linspace(-25.0, 25.0, 1)        # Hossziranyu sebesseg [m/s]
+v_values = np.linspace(-25.0, 25.0, 1)        # Keresztiranyu sebesseg [m/s]
+delta_f_deg_values = np.linspace(-20.0, 20.0, 5) # Elso kormanszog [fok]
 
 results = []
 
