@@ -16,9 +16,10 @@ Y_driver = w / 4.0
 # ==================================================
 # Szimulacios tartomanyok megadasa
 # ==================================================
-u_values = np.linspace(-25.0, 25.0, 1)        # Hossziranyu sebesseg [m/s]
-v_values = np.linspace(-25.0, 25.0, 1)        # Keresztiranyu sebesseg [m/s]
-delta_f_deg_values = np.linspace(-20.0, 20.0, 5) # Elso kormanszog [fok]
+u_values = np.linspace(-25.0, 25.0, 11)       
+v_values = np.linspace(-25.0, 25.0, 11)       
+delta_f_deg_values = np.linspace(-20.0, 20.0, 11) 
+
 
 results = []
 
@@ -56,9 +57,10 @@ for u in u_values:
 
             # Optimalis hatso kormanszog (delta_r) keresese
             res = opt.minimize_scalar(
-                driver_acceleration, 
-                bounds=(np.radians(-20.0), np.radians(20.0)), 
-                method='bounded'
+                 driver_acceleration, 
+                 bounds=(np.radians(-20.0), np.radians(20.0)), 
+                 method='bounded',
+                 options={'xatol': 1e-3} # Kevesebb lépésben megáll
             )
             
             dr_opt_deg = np.degrees(res.x)
@@ -79,12 +81,40 @@ for u in u_values:
 results_sorted = sorted(results, key=lambda x: x['a_driver'])
 
 print("=" * 75)
-print("TOP 10 LEGKISEBB GYORSULAST EREDMENYEZO KOMBINACIO A SOFORNEL")
+print("TOP 30 LEGKISEBB GYORSULAST EREDMENYEZO KOMBINACIO A SOFORNEL")
 print("=" * 75)
 print("u [m/s]    | v [m/s]    | delta_f [deg] | delta_r [deg] | a_sofor [m/s2]")
 print("-" * 75)
 
-for item in results_sorted[:10]:
+for item in results_sorted[:30]:
+    print("{:<10.1f} | {:<10.1f} | {:<13.1f} | {:<13.2f} | {:<15.4f}".format(
+        item['u'], item['v'], item['delta_f_deg'], item['delta_r_deg'], item['a_driver']
+    ))
+
+print("=" * 75)
+
+
+# ==================================================
+# Csak az EGYMÁSTÓL ELTÉRŐ delta_r értékek kiíratása
+# ==================================================
+seen_dr = set()
+unique_dr_results = []
+
+for item in results_sorted:
+    # 2 tizedesjegyre kerekítve nézzük az egyediséget
+    dr_rounded = round(item['delta_r_deg'], 2)
+    
+    if dr_rounded not in seen_dr:
+        seen_dr.add(dr_rounded)
+        unique_dr_results.append(item)
+
+print("\n" + "=" * 75)
+print("EGYMÁSTÓL ELTÉRŐ HÁTSÓ KORMÁNYSZÖGEK (delta_r)")
+print("=" * 75)
+print("u [m/s]    | v [m/s]    | delta_f [deg] | delta_r [deg] | a_sofor [m/s2]")
+print("-" * 75)
+
+for item in unique_dr_results[:30]:
     print("{:<10.1f} | {:<10.1f} | {:<13.1f} | {:<13.2f} | {:<15.4f}".format(
         item['u'], item['v'], item['delta_f_deg'], item['delta_r_deg'], item['a_driver']
     ))
