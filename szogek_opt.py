@@ -19,6 +19,7 @@ delta_F_rad_vec = np.radians(delta_F_deg_vec)
 # Különböző konstans psi_dot (kanyarodási szögsebesség) értékek [rad/s]
 psi_dot_targets = [0.1, 0.5, 1]
 
+
 # ==========================================
 # 2. Egyenlet felírása (eq:13)
 # ==========================================
