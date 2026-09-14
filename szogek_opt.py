@@ -13,11 +13,11 @@ v = 0.5  # Oldalsebesség [m/s]
 psi = np.radians(0.0)  # Globális orientációs szög (psi) [rad]
 
 # Első kormányszög-vektor (delta_F)
-delta_F_deg_vec = np.linspace(2.0, 20.0, 100)
+delta_F_deg_vec = np.linspace(0, 45.0, 100)
 delta_F_rad_vec = np.radians(delta_F_deg_vec)
 
 # Különböző konstans psi_dot (kanyarodási szögsebesség) értékek [rad/s]
-psi_dot_targets = [0.25, 1, 5]
+psi_dot_targets = [0.1, 0.5, 1]
 
 # ==========================================
 # 2. Egyenlet felírása (eq:13)
@@ -72,7 +72,7 @@ plt.axhline(0, color="black", linestyle=":", alpha=0.6)
 plt.xlabel(r"Első kormányszög, $\delta_F$ [°]", fontsize=11)
 plt.ylabel(r"Hátsó kormányszög, $\delta_R$ [°]", fontsize=11)
 plt.title(
-    r"Összetartozó $(\delta_F, \delta_R)$ kormányszög-párok az (eq:13) egyenlet alapján",
+    r"Összetartozó $(\delta_F, \delta_R)$ kormányszög-párok",
     fontsize=12,
 )
 plt.grid(True, linestyle="--", alpha=0.6)
