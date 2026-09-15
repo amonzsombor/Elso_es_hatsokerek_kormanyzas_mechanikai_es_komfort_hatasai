@@ -1,50 +1,41 @@
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.optimize import fsolve
 
 # ==========================================
-# 1. Geometriai és üzemi paraméterek
+# 1. Geometriai paraméterek
 # ==========================================
-L = 3.0  # body-length [m]
-w = 1.8  # body-width [m]
+L = 3.0  # alváz hossz [m]
+w = 1.8  # alváz szélesség [m]
 a = 1.2  # Súlypont - első tengely távolsága [m]
 b = L - a  # Súlypont - hátsó tengely távolsága [m] (1.8 m)
-
-u_fixed = 12.0  # Előremeneti sebesség [m/s]
-v_fixed = 0.5  # Oldalsebesség [m/s]
-psi_fixed = 0.0  # Globális orientációs szög [rad]
 
 # Megadott szögsebesség célértékek [rad/s]
 psi_dot_targets = [0.1, 0.5, 1.0]
 
-# 10 db mintavételi pont az első kormányszögből (delta_F)
-df_deg_samples = np.linspace(5.0, 40.0, 10)
+# 10 db független kormányszög-pár (delta_f, delta_r) fokban
+# Különböző kormányzási módokat képviselnek (ellenkormányzás, párhuzamos, csak első)
+steering_pairs_deg = [
+    (10.0, -5.0),
+    (15.0, -8.0),
+    (20.0, -10.0),
+    (25.0, -12.0),
+    (30.0, -15.0),
+    (10.0, 5.0),
+    (15.0, 8.0),
+    (20.0, 10.0),
+    (15.0, 0.0),
+    (25.0, 0.0),
+]
 
 # 100x100-as rács az alvázon (S súlyponti origóval)
 grid_x = np.linspace(-b, a, 100)
 grid_y = np.linspace(-w / 2, w / 2, 100)
 X, Y = np.meshgrid(grid_x, grid_y)
 
-# Színskála a 10 mintavételi pont megkülönböztetésére
-colors = plt.cm.tab10(np.linspace(0, 1, len(df_deg_samples)))
-
+colors = plt.cm.tab10(np.linspace(0, 1, len(steering_pairs_deg)))
 
 # ==========================================
-# 2. Egyenlet (eq:13) felírása
-# ==========================================
-def eq13_residual(delta_R, delta_F, psi_dot, a, b, u, v, psi):
-    term_left = (u + v * np.cos(psi)) * np.sin(delta_F - delta_R)
-    denom_factor = np.sin(psi) + (np.cos(psi) ** 2)
-    geom_factor = a * np.cos(delta_F) * np.sin(psi + delta_R) + b * np.cos(
-        delta_R
-    ) * np.sin(psi + delta_F)
-
-    term_right = psi_dot * denom_factor * geom_factor
-    return term_left - term_right
-
-
-# ==========================================
-# 3. Számítás és Ábrázolás a szögsebességekre
+# 2. Számítás és Ábrázolás
 # ==========================================
 for psi_dot in psi_dot_targets:
     fig, ax = plt.subplots(figsize=(10, 7))
@@ -55,33 +46,16 @@ for psi_dot in psi_dot_targets:
     ax.plot(car_x, car_y, "k-", lw=2, label="Alváz kontúrja")
 
     # Tengelyvonalak (Súlypont)
-    ax.axhline(0, color="black", linestyle="--", linewidth=1, alpha=0.7)
-    ax.axvline(0, color="black", linestyle="--", linewidth=1, alpha=0.7)
+    ax.axhline(0, color="black", linestyle="--", linewidth=1, alpha=0.5)
+    ax.axvline(0, color="black", linestyle="--", linewidth=1, alpha=0.5)
 
-    for idx, df_deg in enumerate(df_deg_samples):
+    for idx, (df_deg, dr_deg) in enumerate(steering_pairs_deg):
         delta_f = np.radians(df_deg)
-
-        # 1. LÉPÉS: delta_r visssafejtése az eq13 egyenletből az adott psi_dot-hoz
-        delta_r_guess = delta_f - 0.1
-        delta_r = fsolve(
-            eq13_residual,
-            delta_r_guess,
-            args=(
-                delta_f,
-                psi_dot,
-                a,
-                b,
-                u_fixed,
-                v_fixed,
-                psi_fixed,
-            ),
-        )[0]
-        dr_deg = np.degrees(delta_r)
-
+        delta_r = np.radians(dr_deg)
         diff = delta_f - delta_r
 
         if np.abs(np.sin(diff)) > 1e-4:
-            # 2. LÉPÉS: u és v visszaszámítása a kiválasztott (delta_f, delta_r) párból
+            # Kinematikai u és v kiszámítása közvetlenül a kormányszögekből
             u_calc = (
                 psi_dot
                 * (a + b)
@@ -97,28 +71,29 @@ for psi_dot in psi_dot_targets:
                 / np.sin(diff)
             )
 
-            # 3. LÉPÉS: Súlyponti és rácsponti gyorsulások számítása
+            # Súlyponti gyorsulások
             ax_s = -v_calc * psi_dot
             ay_s = u_calc * psi_dot
 
+            # Alváz pontjainak gyorsulása
             ax_p = ax_s - (psi_dot**2) * X
             ay_p = ay_s - (psi_dot**2) * Y
             a_total = np.sqrt(ax_p**2 + ay_p**2)
 
-            # 4. LÉPÉS: Min és Max gyorsulású pontok az alvázon
+            # Min és Max gyorsulású pontok megkeresése
             min_idx = np.unravel_index(np.argmin(a_total), a_total.shape)
             max_idx = np.unravel_index(np.argmax(a_total), a_total.shape)
 
             color = colors[idx]
-            pair_label = f"Pár {idx+1}: $\\delta_f$={df_deg:.1f}°, $\\delta_r$={dr_deg:.1f}°"
+            pair_label = f"Pár {idx+1}: $\\delta_f$={df_deg:.0f}°, $\\delta_r$={dr_deg:.0f}°"
 
-            # Min pontok (O)
+            # Min pontok (Kör)
             ax.scatter(
                 X[min_idx],
                 Y[min_idx],
                 color=color,
                 marker="o",
-                s=80,
+                s=70,
                 edgecolor="black",
                 zorder=5,
                 label=f"{pair_label} (Min: {a_total[min_idx]:.2f} m/s²)",
@@ -130,18 +105,17 @@ for psi_dot in psi_dot_targets:
                 Y[max_idx],
                 color=color,
                 marker="X",
-                s=100,
+                s=90,
                 edgecolor="black",
                 zorder=5,
                 label=f"{pair_label} (Max: {a_total[max_idx]:.2f} m/s²)",
             )
 
-    # Diagram beállításai
     ax.set_xlim(-b - 0.2, a + 0.2)
     ax.set_ylim(-w / 2 - 0.2, w / 2 + 0.2)
     ax.set_aspect("equal")
-    ax.set_xlabel("X [m] (Súlyponti koord.)", fontsize=11)
-    ax.set_ylabel("Y [m] (Súlyponti koord.)", fontsize=11)
+    ax.set_xlabel("X [m] (Súlyponti koordináta)", fontsize=11)
+    ax.set_ylabel("Y [m] (Súlyponti koordináta)", fontsize=11)
     ax.set_title(
         f"Min/Max gyorsulási pontok az alvázon ($\\dot{{\\psi}} = {psi_dot}$ rad/s)",
         fontsize=12,
