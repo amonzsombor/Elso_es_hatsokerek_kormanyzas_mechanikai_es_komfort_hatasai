@@ -1,127 +1,147 @@
 import matplotlib.pyplot as plt
 import numpy as np
+import scipy.optimize as opt
 
 # ==========================================
-# 1. Geometriai paraméterek
+# 1. Geometriai Paraméterek 
 # ==========================================
-L = 3.0  # alváz hossz [m]
-w = 1.8  # alváz szélesség [m]
+L = 3.0  # Alváz hossz [m]
+w = 1.8  # Alváz szélesség [m]
 a = 1.2  # Súlypont - első tengely távolsága [m]
 b = L - a  # Súlypont - hátsó tengely távolsága [m] (1.8 m)
+
+# Sofőr pozíciója a lokális (x, y) rendszerben
+X_driver = a / 2.0  # 0.6 m
+Y_driver = w / 4.0  # 0.45 m
 
 # Megadott szögsebesség célértékek [rad/s]
 psi_dot_targets = [0.1, 0.5, 1.0]
 
-# 10 db független kormányszög-pár (delta_f, delta_r) fokban
-# Különböző kormányzási módokat képviselnek (ellenkormányzás, párhuzamos, csak első)
-steering_pairs_deg = [
-    (10.0, -5.0),
-    (15.0, -8.0),
-    (20.0, -10.0),
-    (25.0, -12.0),
-    (30.0, -15.0),
-    (10.0, 5.0),
-    (15.0, 8.0),
-    (20.0, 10.0),
-    (15.0, 0.0),
-    (25.0, 0.0),
+# 5 kiválasztott (u, v) sebességkombináció [m/s]
+uv_pairs = [
+    (5.0, 0.0),   # 18 km/h
+    (10.0, 0.2),  # 36 km/h
+    (15.0, 0.5),  # 54 km/h
+    (20.0, 0.8),  # 72 km/h
+    (25.0, 1.2),  # 90 km/h
 ]
 
-# 100x100-as rács az alvázon (S súlyponti origóval)
-grid_x = np.linspace(-b, a, 100)
-grid_y = np.linspace(-w / 2, w / 2, 100)
-X, Y = np.meshgrid(grid_x, grid_y)
 
-colors = plt.cm.tab10(np.linspace(0, 1, len(steering_pairs_deg)))
+def compute_kinematics(delta_F, delta_R, u, v, psi=0.0):
+    diff = delta_F - delta_R
+    if np.abs(np.sin(diff)) < 1e-4:
+        return None, None, None
+
+    #psi dot nevezőjének egy része - így könyebb kezelni
+    denom_geom = a * np.cos(delta_F) * np.sin(psi + delta_R) + b * np.cos(delta_R) * np.sin(psi + delta_F)
+    if np.abs(denom_geom) < 1e-4:
+        return None, None, None
+
+    #psi dot nevezője
+    denom_psi = (np.sin(psi) + np.cos(psi)**2) * denom_geom
+    # psi_dot kiszámítása
+    psi_dot_calc = ((u + v * np.cos(psi)) * np.sin(diff)) / denom_psi
+
+    # dot_xS számlálója
+    num_xS = b * np.cos(delta_R) * np.cos(psi + delta_F) + a * np.cos(delta_F) * np.cos(psi + delta_R)
+    # dot_xs kiszámítása
+    dot_xS = psi_dot_calc * (num_xS / np.sin(diff))
+
+    # dot_yS számlálója
+    num_yS = b * np.cos(delta_R) * np.sin(psi + delta_F) + a * np.cos(delta_F) * np.sin(psi + delta_R)
+    # dot_ys kiszámítása
+    dot_yS = psi_dot_calc * (num_yS / np.sin(diff))
+
+    return psi_dot_calc, dot_xS, dot_yS
+
+
+def driver_accel_cost(angles, u, v, target_psi_dot):
+
+    delta_F, delta_R = angles
+
+    psi_dot_calc, dot_xS, dot_yS = compute_kinematics(delta_F, delta_R, u, v, psi=0.0)
+
+    if psi_dot_calc is None:
+        return 999.0
+
+    # Büntetés, ha a kiszámított szögsebesség eltér a célul kitűzött psi_dot értéktől
+    psi_dot_error = (psi_dot_calc - target_psi_dot)**2
+
+    # Súlyponti gyorsulások a levezetett sebességek és psi_dot alapján (dot u és dot v =0)
+    a_sx = -v * psi_dot_calc
+    a_sy = u * psi_dot_calc
+
+    # Sofőr pozíciójára átszámított gyorsulás
+    a_xp = a_sx - (psi_dot_calc**2) * X_driver
+    a_yp = a_sy - (psi_dot_calc**2) * Y_driver
+
+    a_driver = np.sqrt(a_xp**2 + a_yp**2)
+
+    # A sofőr gyorsulása + a szögsebesség-illesztés hibájának súlyozása
+    return a_driver + 10.0 * psi_dot_error
+
 
 # ==========================================
-# 2. Számítás és Ábrázolás
+# 3. Számítás és Optimalizáció
 # ==========================================
-for psi_dot in psi_dot_targets:
-    fig, ax = plt.subplots(figsize=(10, 7))
+print("=" * 90)
+print("=" * 90)
+print(f"{'u [m/s]':<8} | {'v [m/s]':<8} | {'psi_dot [rad/s]':<16} | {'Opt. d_F [deg]':<14} | {'Opt. d_R [deg]':<14} | {'a_sofőr [m/s²]':<14}")
+print("-" * 90)
 
-    # Alváz kontúrja
-    car_x = [-b, a, a, -b, -b]
-    car_y = [-w / 2, -w / 2, w / 2, w / 2, -w / 2]
-    ax.plot(car_x, car_y, "k-", lw=2, label="Alváz kontúrja")
+# Kormányzási határok: d_R szigorúan +-5 fokra korlátozva!
+bounds = [
+    (np.radians(-45), np.radians(45)),  # Első kerék (delta_F)
+    (np.radians(-10), np.radians(10)),    # Hátsó kerék (delta_R: +-10 fok)
+]
 
-    # Tengelyvonalak (Súlypont)
-    ax.axhline(0, color="black", linestyle="--", linewidth=1, alpha=0.5)
-    ax.axvline(0, color="black", linestyle="--", linewidth=1, alpha=0.5)
+results = []
 
-    for idx, (df_deg, dr_deg) in enumerate(steering_pairs_deg):
-        delta_f = np.radians(df_deg)
-        delta_r = np.radians(dr_deg)
-        diff = delta_f - delta_r
+for u, v in uv_pairs:
+    for psi_dot in psi_dot_targets:
+        initial_guess = [np.radians(10), np.radians(-2)]
 
-        if np.abs(np.sin(diff)) > 1e-4:
-            # Kinematikai u és v kiszámítása közvetlenül a kormányszögekből
-            u_calc = (
-                psi_dot
-                * (a + b)
-                * (np.cos(delta_f) * np.cos(delta_r))
-                / np.sin(diff)
-            )
-            v_calc = (
-                psi_dot
-                * (
-                    b * np.cos(delta_r) * np.sin(delta_f)
-                    - a * np.cos(delta_f) * np.sin(delta_r)
-                )
-                / np.sin(diff)
-            )
+        res = opt.minimize(
+            driver_accel_cost,
+            initial_guess,
+            args=(u, v, psi_dot),
+            bounds=bounds,
+            method="L-BFGS-B"
+        )
 
-            # Súlyponti gyorsulások
-            ax_s = -v_calc * psi_dot
-            ay_s = u_calc * psi_dot
+        dF_opt_deg = np.degrees(res.x[0])
+        dR_opt_deg = np.degrees(res.x[1])
+        a_driver_min = res.fun
 
-            # Alváz pontjainak gyorsulása
-            ax_p = ax_s - (psi_dot**2) * X
-            ay_p = ay_s - (psi_dot**2) * Y
-            a_total = np.sqrt(ax_p**2 + ay_p**2)
+        print(f"{u:<8.1f} | {v:<8.1f} | {psi_dot:<16.1f} | {dF_opt_deg:<14.2f} | {dR_opt_deg:<14.2f} | {a_driver_min:<14.4f}")
 
-            # Min és Max gyorsulású pontok megkeresése
-            min_idx = np.unravel_index(np.argmin(a_total), a_total.shape)
-            max_idx = np.unravel_index(np.argmax(a_total), a_total.shape)
+        results.append({
+            'u': u, 'v': v, 'psi_dot': psi_dot,
+            'dF_deg': dF_opt_deg, 'dR_deg': dR_opt_deg,
+            'a_driver': a_driver_min
+        })
 
-            color = colors[idx]
-            pair_label = f"Pár {idx+1}: $\\delta_f$={df_deg:.0f}°, $\\delta_r$={dr_deg:.0f}°"
+print("=" * 90)
 
-            # Min pontok (Kör)
-            ax.scatter(
-                X[min_idx],
-                Y[min_idx],
-                color=color,
-                marker="o",
-                s=70,
-                edgecolor="black",
-                zorder=5,
-                label=f"{pair_label} (Min: {a_total[min_idx]:.2f} m/s²)",
-            )
+# ==========================================
+# 4. Vizualizáció
+# ==========================================
+fig, ax = plt.subplots(figsize=(10, 6))
 
-            # Max pontok (X)
-            ax.scatter(
-                X[max_idx],
-                Y[max_idx],
-                color=color,
-                marker="X",
-                s=90,
-                edgecolor="black",
-                zorder=5,
-                label=f"{pair_label} (Max: {a_total[max_idx]:.2f} m/s²)",
-            )
+colors = plt.cm.viridis(np.linspace(0, 0.9, len(uv_pairs)))
 
-    ax.set_xlim(-b - 0.2, a + 0.2)
-    ax.set_ylim(-w / 2 - 0.2, w / 2 + 0.2)
-    ax.set_aspect("equal")
-    ax.set_xlabel("X [m] (Súlyponti koordináta)", fontsize=11)
-    ax.set_ylabel("Y [m] (Súlyponti koordináta)", fontsize=11)
-    ax.set_title(
-        f"Min/Max gyorsulási pontok az alvázon ($\\dot{{\\psi}} = {psi_dot}$ rad/s)",
-        fontsize=12,
-    )
-    ax.grid(True, linestyle="--", alpha=0.5)
-    ax.legend(bbox_to_anchor=(1.05, 1), loc="upper left", fontsize=8)
+for idx, (u, v) in enumerate(uv_pairs):
+    sub_res = [r for r in results if r['u'] == u and r['v'] == v]
+    psi_vals = [r['psi_dot'] for r in sub_res]
+    acc_vals = [r['a_driver'] for r in sub_res]
+    
+    ax.plot(psi_vals, acc_vals, marker='o', linewidth=2, color=colors[idx], label=f"u={u:.0f} m/s, v={v:.1f} m/s")
 
-    plt.tight_layout()
-    plt.show()
+ax.set_xlabel("Szögsebesség $\\dot{\\psi}$ [rad/s]", fontsize=11)
+ax.set_ylabel("Minimális sofőr gyorsulás $a_{\\text{sofőr}}$ [m/s²]", fontsize=11)
+ax.set_title("A sofőrre ható minimális gyorsulás", fontsize=12)
+ax.grid(True, linestyle="--", alpha=0.5)
+ax.legend(title="Sebességállapotok", fontsize=9)
+
+plt.tight_layout()
+plt.show()
