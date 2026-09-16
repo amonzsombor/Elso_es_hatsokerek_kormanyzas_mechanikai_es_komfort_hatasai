@@ -1,5 +1,4 @@
 # This is cool
 # Work in progress...
 # A bicikli szimuláció rész szerintem kész. Hőtérképesen mutatja az abszolút gyorsulást.
-# A sofor_opt. fájl nem teljesen jó, mert nem teljesen tudom, hogyan lehetne a hátsó kerék szögét hatékonyan kiszedni
-# A szogek nevezetű fájl nem biztos, hogy helyes
+# A szogek+gyorsulas nevezetű fájl kiírja a gyorsulásokat az 5 db megadott u és v-re, de kirajzolásban lehet izgalmas, mert ha delta_r korlátját változtatjuk más ábrát kapunk
