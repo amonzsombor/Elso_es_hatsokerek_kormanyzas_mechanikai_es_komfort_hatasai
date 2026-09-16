@@ -78,7 +78,7 @@ def driver_accel_cost(angles, u, v, target_psi_dot):
     a_driver = np.sqrt(a_xp**2 + a_yp**2)
 
     # A sofőr gyorsulása + a szögsebesség-illesztés hibájának súlyozása
-    return a_driver + 10.0 * psi_dot_error
+    return a_driver + 1000.0 * psi_dot_error
 
 
 # ==========================================
