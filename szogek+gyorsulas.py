@@ -73,7 +73,6 @@ def driver_accel_cost(angles, u, v, target_psi_dot):
 
     a_driver = np.sqrt(a_xp**2 + a_yp**2)
 
-    # 10000.0 helyett 2000.0 a kiegyensúlyozottabb optimalizációért
     return a_driver + 2000.0 * psi_dot_error
 
 
@@ -105,7 +104,6 @@ for u, v in uv_pairs:
         delta_F_bounds = (np.radians(0.1), np.radians(45.0))
         delta_R_bounds = (np.radians(-25.0), np.radians(-0.1))
     else:
-        # Tágabb tartomány 60 km/h felett, hogy ne akadjon be a 0.1 fokos határon
         delta_F_bounds = (np.radians(0.0), np.radians(45.0))
         delta_R_bounds = (np.radians(0.0), np.radians(25.0))
 
@@ -171,7 +169,7 @@ plt.tight_layout()
 plt.show()
 
 # ==========================================
-# 5. Kormányszögek kirajzolása (Grafikon 2)
+# 5. Kormányszögek és metszéspontok kirajzolása (Grafikon 2)
 # ==========================================
 fig2, ax2 = plt.subplots(figsize=(10, 8))
 
@@ -184,6 +182,7 @@ ax2.plot([-b, a], [0, 0], color="black", linestyle="-", linewidth=2, label="Alv�
 
 colors = plt.cm.tab10(np.linspace(0, 1, len(results)))
 wheel_len = 0.8
+MAX_DISTANCE = 50.0  # Maximális távolság a metszéspont kirajzolásához [m]
 
 for idx, res in enumerate(results):
     dF_rad = np.radians(res['dF_deg'])
@@ -198,6 +197,39 @@ for idx, res in enumerate(results):
     xR_end = -b + wheel_len * np.cos(dR_rad)
     yR_end = 0 + wheel_len * np.sin(dR_rad)
     ax2.plot([-b, xR_end], [0, yR_end], color=c, linewidth=2)
+
+    nF_x = -np.sin(dF_rad)
+    nF_y = np.cos(dF_rad)
+    
+    nR_x = -np.sin(dR_rad)
+    nR_y = np.cos(dR_rad)
+
+    if nF_y < 0:
+        nF_x, nF_y = -nF_x, -nF_y
+    if nR_y < 0:
+        nR_x, nR_y = -nR_x, -nR_y
+
+    A = np.array([[nF_x, -nR_x], [nF_y, -nR_y]])
+    b_vec = np.array([-b - a, 0])
+
+    if np.abs(np.linalg.det(A)) > 1e-5:
+        t = np.linalg.solve(A, b_vec)
+        t1 = t[0]
+        t2 = t[1]
+
+        P_int_x = a + t1 * nF_x
+        P_int_y = 0 + t1 * nF_y
+
+        dist = np.sqrt(P_int_x**2 + P_int_y**2)
+
+        if dist <= MAX_DISTANCE and t1 > 0 and t2 > 0:
+            ax2.plot([a, P_int_x], [0, P_int_y], color=c, linestyle="--", alpha=0.6, linewidth=1.2)
+            ax2.plot([-b, P_int_x], [0, P_int_y], color=c, linestyle="--", alpha=0.6, linewidth=1.2)
+            ax2.scatter(P_int_x, P_int_y, color=c, s=50, zorder=5)
+        else:
+            far_len = 15.0
+            ax2.plot([a, a + far_len * nF_x], [0, 0 + far_len * nF_y], color=c, linestyle="--", alpha=0.3, linewidth=1.0)
+            ax2.plot([-b, -b + far_len * nR_x], [0, 0 + far_len * nR_y], color=c, linestyle="--", alpha=0.3, linewidth=1.0)
 
 ax2.set_aspect("equal")
 ax2.set_xlabel("X pozíció [m]", fontsize=11)
