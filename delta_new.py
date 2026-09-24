@@ -21,12 +21,19 @@ v_threshold_ms = 60.0 / 3.6  # ~16.67 m/s
 
 # Zárt alakú kinematikai modell (szánkó/korcsolya kényszerek, előírt V sebesség)
 def kinematika(V, delta_F, delta_R):
-    delta = np.arctan((b*np.tan(delta_F) + a*np.tan(delta_R)) / (a + b))  # eredő kormányszög
-    u = V * np.cos(delta)                                                 # hosszirányú sebesség
-    v = V * np.sin(delta)                                                 # keresztirányú sebesség
-    psi_dot = u * (np.tan(delta_F) - np.tan(delta_R)) / (a + b)           # legyezési szögsebesség
-    return delta, u, v, psi_dot
+    # Eredő kormányszög
+    delta = np.arctan(
+        (b * np.tan(delta_F) + a * np.tan(delta_R)) / (a + b)
+    )
 
+    # Sebességkomponensek
+    u = V * np.cos(delta)
+    v = V * np.sin(delta)
+
+    # A szögsebesség
+    psi_dot= (u*(np.tan(delta_F)-np.tan(delta_R)))/(a+b)
+
+    return delta, u, v, psi_dot
 
 # Gyorsulás a test (X, Y) pontjában, állandósult állapotban (u_dot = v_dot = psi_ddot = 0)
 def gyorsulas(u, v, psi_dot, X, Y):

@@ -23,7 +23,7 @@ for V_elem in V:
         u = V_elem * np.cos(np.radians(delta_elem))
         v = V_elem * np.sin(np.radians(delta_elem))
 
-        if u < v_threshold_ms:
+        if V_elem < v_threshold_ms:
             delta_f_bounds = (0.1, 45.0)
             delta_r_bounds = (-25.0, -0.1)
         else:
@@ -43,9 +43,9 @@ for V_elem in V:
 
         #sofőrre ható gyorsulás
         psi=0.0
-        psi_dot= ((u+v*np.cos(psi))*(np.sin((meshgrid_delta_F)-(meshgrid_delta_R)))) / ((np.sin(psi)+np.cos(psi)**2)*(a*np.cos(meshgrid_delta_F)*np.sin(psi+meshgrid_delta_R)+b*np.cos(meshgrid_delta_R)*np.sin(psi+meshgrid_delta_F)))
-        asx_driver = -v*psi_dot- Y_driver*psi_dot**2
-        asy_driver = u*psi_dot+ X_driver*psi_dot**2
+        psi_dot = ((v * np.cos(psi) + u * np.sin(psi)) * np.sin(meshgrid_delta_F - meshgrid_delta_R)) / (    b * np.cos(meshgrid_delta_R) * np.sin(psi + meshgrid_delta_F)    + a * np.cos(meshgrid_delta_F) * np.sin(psi + meshgrid_delta_R))
+        asx_driver = -v*psi_dot- X_driver*psi_dot**2
+        asy_driver = u*psi_dot- Y_driver*psi_dot**2
         as_driver = np.sqrt(asx_driver**2 + asy_driver**2)
 
         # kiírás
