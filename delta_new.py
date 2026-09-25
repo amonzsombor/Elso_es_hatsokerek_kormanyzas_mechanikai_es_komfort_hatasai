@@ -14,7 +14,7 @@ X_driver = a / 2.0  # 0.6 m
 Y_driver = w / 4.0  # 0.45 m
 
 V = np.array([50 / 3.6, 90 / 3.6, 130 / 3.6])  # m/s
-delta = np.array([5, 15, 45])  # fok
+delta = np.array([5, 15, 30])  # fok
 
 # Feltétel
 v_threshold_ms = 60.0 / 3.6  # ~16.67 m/s
@@ -42,11 +42,11 @@ if __name__ == "__main__":
   for V_elem in V:
     for delta_elem in delta:
       if V_elem < v_threshold_ms:
-        delta_f_bounds = (0.1, 45.0)
-        delta_r_bounds = (-25.0, -0.1)
+        delta_f_bounds = (1e-3, 45.0)
+        delta_r_bounds = (-25.0, 25)
       else:
-        delta_f_bounds = (0.0, 45.0)
-        delta_r_bounds = (0.0, 25.0)
+        delta_f_bounds = (1e-3, 45.0)
+        delta_r_bounds = (-25.0, 25.0)
 
       delta_F_vec = np.radians(
           np.linspace(delta_f_bounds[0], delta_f_bounds[1], 101)
