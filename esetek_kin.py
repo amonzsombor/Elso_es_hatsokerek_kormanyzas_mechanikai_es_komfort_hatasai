@@ -376,3 +376,123 @@ if __name__ == '__main__':
   plt.tight_layout()
 
   plt.show()
+
+  # ----------------------------------------------------
+  # PLUSZ 1. GRAFIKON: delta_F / delta_R arány - sofőr oldalgyorsulás
+  # Az előző szimuláció eredményeiből készül, új kormányszögek nélkül.
+  # ----------------------------------------------------
+  fig5 = plt.figure(figsize=(9, 7))
+  ax5 = fig5.add_subplot(111)
+
+  esetek_1 = [
+      (10, 30, res1),
+      (50, 5, res2),
+      (50, 10, res2),
+      (90, 1, res3),
+      (90, 5, res3),
+      (130, 1, res4),
+  ]
+
+  for V_kmh, cel_d, eredmenyek in esetek_1:
+    if cel_d not in eredmenyek:
+      continue
+
+    data = eredmenyek[cel_d]
+    d_F = data['d_F']
+    d_R = data['d_R']
+    ay = data['ay']
+
+    # A 0°-hoz közeli hátsó kormányszögnél az arány numerikusan
+    ratio = np.divide(
+        d_F,
+        d_R,
+        out=np.full_like(d_F, np.nan, dtype=float),
+        where=np.abs(d_R) > 1e-12,
+    )
+
+    mask = np.isfinite(ratio) & np.isfinite(ay) & (ratio >= -5.0) & (ratio <= 5.0)
+    if not np.any(mask):
+      continue
+
+    x = ratio[mask]
+    y = ay[mask]
+    order = np.argsort(x)
+
+    ax5.plot(
+        x[order],
+        y[order],
+        linewidth=2.0,
+        label=f'{V_kmh} km/h, cél delta = {cel_d}°',
+    )
+
+  ax5.set_xlim(-5.0, 5.0)
+  ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
+  ax5.set_ylabel(r'$a_{y,D}$ [m/s²]')
+  ax5.set_title('Kormányzási arány és a sofőr oldalgyorsulása')
+  ax5.grid(True)
+  ax5.legend()
+  plt.tight_layout()
+
+  # ----------------------------------------------------
+  # PLUSZ 2. GRAFIKON: delta_F / delta_R arány - kanyarodási sugár
+  # Az előző szimuláció eredményeiből készül, R <= 15 m feltétellel.
+  # ----------------------------------------------------
+  fig6 = plt.figure(figsize=(9, 7))
+  ax6 = fig6.add_subplot(111)
+
+  esetek_2 = [
+      (10, 30, res1),
+      (50, 5, res2),
+      (50, 10, res2),
+      (90, 1, res3),
+      (90, 5, res3),
+      (130, 1, res4),
+  ]
+
+  for V_kmh, cel_d, eredmenyek in esetek_2:
+    if cel_d not in eredmenyek:
+      continue
+
+    data = eredmenyek[cel_d]
+    d_F = data['d_F']
+    d_R = data['d_R']
+    R_vals = data['R']
+
+    ratio = np.divide(
+        d_F,
+        d_R,
+        out=np.full_like(d_F, np.nan, dtype=float),
+        where=np.abs(d_R) > 1e-12,
+    )
+
+    mask = (
+        np.isfinite(ratio)
+        & np.isfinite(R_vals)
+        & (ratio >= -5.0)
+        & (ratio <= 5.0)
+        & (R_vals <= 15.0)
+    )
+    if not np.any(mask):
+      continue
+
+    x = ratio[mask]
+    y = R_vals[mask]
+    order = np.argsort(x)
+
+    ax6.plot(
+        x[order],
+        y[order],
+        linewidth=2.0,
+        label=f'{V_kmh} km/h, cél delta = {cel_d}°',
+    )
+
+  ax6.set_xlim(-5.0, 5.0)
+  ax6.set_ylim(bottom=0.0, top=15.0)
+  ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
+  ax6.set_ylabel(r'$R$ [m]')
+  ax6.set_title('Kormányzási arány és a kanyarodási sugár')
+  ax6.grid(True)
+  ax6.legend()
+  plt.tight_layout()
+
+  plt.show()
