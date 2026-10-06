@@ -17,19 +17,19 @@ Y_driver = w / 4.0  # 0.45 m
 
 # Tömeg paraméterek [kg]
 m_s = 1900.0  # Alváz tömege
-m_R =m_F= 29.0  # Kerekek tömege
+m_R =m_F= 2*29.0  # Kerekek tömege
 m = m_s + m_R + m_F  # Teljes tömeg
 
 # Tehetetlenségi nyomatékok [kg*m^2]
 theta_sz = 3300.0  # Súlyponti tehetetlenségi nyomaték
-theta_R = theta_F= 2.32  # Kerekek saját tehetetlenségi nyomatékai
+theta_R = theta_F= 2*2.32  # Kerekek saját tehetetlenségi nyomatékai
 
 # Steiner-tétel alkalmazása a z tengelyre
 theta = theta_sz + (theta_R + m_R * b**2) + (theta_F + m_F * a**2)
 
 # Példa abroncserők [N]
-F_F = 3000.0
-F_R = 2500.0
+F_F = 0
+F_R = 5000.0
 
 # Vizsgált sebességek és kormányszög célok
 V = np.array([50 / 3.6, 90 / 3.6, 130 / 3.6])  # m/s
