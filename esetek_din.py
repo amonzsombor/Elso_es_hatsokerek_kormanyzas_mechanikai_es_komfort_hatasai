@@ -48,14 +48,14 @@ Y_driver = w / 4.0
 # ============================================================
 
 m_s = 1900.0
-m_R = 29.0
-m_F = 29.0
+m_R = 2*29.0
+m_F = 2*29.0
 
 m = m_s + m_R + m_F
 
 theta_s = 3300.0
-theta_R = 2.32
-theta_F = 2.32
+theta_R = 2*2.32
+theta_F = 2*2.32
 
 theta = (theta_s + theta_R + theta_F)
 
@@ -78,92 +78,45 @@ F_F = 0.0
 N_F = 150
 N_R = 120
 
-delta_F_deg = np.linspace(
-    0.1,
-    45.0,
-    N_F
-)
-
-delta_R_deg = np.linspace(
-    -25.0,
-    25.0,
-    N_R
-)
-
-delta_F_grid, delta_R_grid = np.meshgrid(
-    np.radians(delta_F_deg),
-    np.radians(delta_R_deg)
-)
-
+delta_F_deg = np.linspace(0.1,45.0, N_F )
+delta_R_deg = np.linspace(-25.0,25.0,N_R)
+delta_F_grid, delta_R_grid = np.meshgrid(np.radians(delta_F_deg),np.radians(delta_R_deg))
 
 # ============================================================
 # 5. KINEMATIKAI MENNYISÉGEK
 # ============================================================
 
-def kinematic_quantities(
-    delta_F,
-    delta_R
-):
+def kinematic_quantities(delta_F,delta_R):
 
     tan_F = np.tan(delta_F)
     tan_R = np.tan(delta_R)
-
-    K = (
-        b * tan_F
-        + a * tan_R
-    ) / (a + b)
-
-    H = (
-        tan_F
-        - tan_R
-    ) / (a + b)
+    K = (b * tan_F+ a * tan_R) / (a + b)
+    H = (tan_F- tan_R) / (a + b)
 
     # A tényleges jármű-kormányszög
     delta_veh = np.arctan2(K, 1.0)
 
     # Sebességpólus
     denom = tan_F - tan_R
-
-    denom_safe = np.where(
-        np.abs(denom) < 1e-8,
-        np.where(denom >= 0.0, 1e-8, -1e-8),
-        denom
-    )
+    denom_safe = np.where(np.abs(denom) < 1e-8,np.where(denom >= 0.0, 1e-8, -1e-8),denom )
 
     x_P = -(a * tan_R + b * tan_F ) / denom_safe
-
     y_P = (a + b) / denom_safe
-
     R = np.sqrt(x_P**2 + y_P**2 )
-
     return K, H, delta_veh, x_P, y_P, R
-
 
 # ============================================================
 # 6. DINAMIKAI SZÁMÍTÁS EGY ADOTT IDŐPONTRA
 # ============================================================
 
-def calculate_udot(
-    u,
-    delta_F,
-    delta_R,
-    delta_F_dot,
-    delta_R_dot,
-    delta_F_ddot,
-    delta_R_ddot
-):
+def calculate_udot( u,delta_F,delta_R,delta_F_dot,delta_R_dot,delta_F_ddot,delta_R_ddot):
 
     sec2_F = 1.0 / np.cos(delta_F)**2
     sec2_R = 1.0 / np.cos(delta_R)**2
-
     K = ( b * np.tan(delta_F)+ a * np.tan(delta_R)) / (a + b)
-
     H = (np.tan(delta_F)- np.tan(delta_R)) / (a + b)
-
     K_dot = (b * sec2_F * delta_F_dot+ a * sec2_R * delta_R_dot) / (a + b)
-
     H_dot = (sec2_F * delta_F_dot- sec2_R * delta_R_dot) / (a + b)
-
     A = np.empty(delta_F.shape + (3, 3))
 
     A[..., 0, 0] = m
@@ -173,24 +126,19 @@ def calculate_udot(
     A[..., 1, 0] = m * K
     A[..., 1, 1] = -np.cos(delta_R)
     A[..., 1, 2] = -np.cos(delta_F)
-
     A[..., 2, 0] = theta * H
     A[..., 2, 1] = b * np.cos(delta_R)
     A[..., 2, 2] = -a * np.cos(delta_F)
 
     rhs = np.empty( delta_F.shape + (3,) )
-
     rhs[..., 0] = (F_R * np.cos(delta_R) + F_F * np.cos(delta_F) + m * u**2 * K * H )
-
     rhs[..., 1] = (F_R * np.sin(delta_R)+ F_F * np.sin(delta_F)- m * u * K_dot- m * u**2 * H )
-
     rhs[..., 2] = (a * F_F * np.sin(delta_F)- b * F_R * np.sin(delta_R)- theta * u * H_dot- theta_R * delta_R_ddot- theta_F * delta_F_ddot )
 
     # A np.linalg.solve a jobb oldalt az utolsó két
     # dimenzióban értelmezi. A 3 komponensű rhs-t ezért
     # (3, 1) alakúvá tesszük minden rácspontban.
     solution = np.linalg.solve(A,rhs[..., np.newaxis])
-
     return solution[..., 0, 0]
 
 # ============================================================
@@ -200,7 +148,6 @@ def calculate_udot(
 def steering_profile( t, delta_target):
 
     T_steer = 1.0
-
     if t <= 0.0:
         s = 0.0
     elif t >= T_steer:
@@ -220,86 +167,45 @@ def steering_profile( t, delta_target):
 
     else:
         delta_factor = ( 3.0 * s**2- 2.0 * s**3 )
-
         factor_dot = ( 6.0 * s - 6.0 * s**2 ) / T_steer
-
         factor_ddot = ( 6.0 - 12.0 * s) / T_steer**2
-
     return (delta_target * delta_factor, delta_target * factor_dot, delta_target * factor_ddot )
-
 
 # ============================================================
 # 8. EGY TELJES DINAMIKAI RÁCS SZIMULÁCIÓJA
 # ============================================================
 
 def simulate_dynamic_surface( V0_kmh,T_sim=2.0, N_time=120):
-
     u = np.full_like(delta_F_grid,V0_kmh / 3.6,dtype=float )
-
     dt = T_sim / N_time
-
     max_abs_ay = np.zeros_like(u)
-
     for step in range(N_time):
-
         t = step * dt
 
-        # ----------------------------------------------------
         # RK4 első tag
-        # ----------------------------------------------------
-
         dF, dF_dot, dF_ddot = steering_profile(t,delta_F_grid )
-
         dR, dR_dot, dR_ddot = steering_profile(t,delta_R_grid )
-
         k1 = calculate_udot(u,dF,dR,dF_dot,dR_dot,dF_ddot,dR_ddot)
-
-        # ----------------------------------------------------
+   
         # RK4 második tag
-        # ----------------------------------------------------
-
         u2 = u + 0.5 * dt * k1
-
         dF, dF_dot, dF_ddot = steering_profile(t + 0.5 * dt,delta_F_grid)
-
         dR, dR_dot, dR_ddot = steering_profile(t + 0.5 * dt,delta_R_grid)
-
         k2 = calculate_udot(u2, dF,dR,dF_dot,dR_dot,dF_ddot,dR_ddot)
 
-        # ----------------------------------------------------
         # RK4 harmadik tag
-        # ----------------------------------------------------
-
         u3 = u + 0.5 * dt * k2
-
         k3 = calculate_udot( u3,dF,dR, dF_dot,dR_dot,dF_ddot,dR_ddot)
 
-        # ----------------------------------------------------
         # RK4 negyedik tag
-        # ----------------------------------------------------
-
         u4 = u + dt * k3
-
-        dF, dF_dot, dF_ddot = steering_profile(
-            t + dt,
-            delta_F_grid
-        )
-
-        dR, dR_dot, dR_ddot = steering_profile(
-            t + dt,
-            delta_R_grid
-        )
-
+        dF, dF_dot, dF_ddot = steering_profile(t + dt,delta_F_grid)
+        dR, dR_dot, dR_ddot = steering_profile(t + dt, delta_R_grid)
         k4 = calculate_udot(u4,dF,dR,dF_dot,dR_dot,dF_ddot,dR_ddot)
-
         u = u + (dt / 6.0) * (k1+ 2.0 * k2+ 2.0 * k3+ k4)
 
-        # ----------------------------------------------------
         # Dinamikus sofőr oldalgyorsulás
-        # ----------------------------------------------------
-
         K, H, _, _, _, _ = kinematic_quantities(dF,dR)
-
         K_dot = (
             b * (1.0 / np.cos(dF)**2) * dF_dot
             + a * (1.0 / np.cos(dR)**2) * dR_dot
@@ -311,19 +217,12 @@ def simulate_dynamic_surface( V0_kmh,T_sim=2.0, N_time=120):
         ) / (a + b)
 
         u_dot = calculate_udot(u,dF,dR, dF_dot, dR_dot,dF_ddot,dR_ddot )
-
         omega = u * H
-
         omega_dot = ( H * u_dot + u * H_dot )
-
         v = u * K
-
         a_sx = ( u_dot- v * omega)
-
         a_sy = (K * u_dot+ u * K_dot+ u * omega  )
-
         a_y_driver = ( a_sy + X_driver * omega_dot- Y_driver * omega**2 )
-
         max_abs_ay = np.maximum( max_abs_ay, np.abs(a_y_driver) )
 
     return {"u_final": u,"max_abs_ay": max_abs_ay }
@@ -368,36 +267,25 @@ cases = [
 # ============================================================
 
 dynamic_results = {}
-
 for case in cases:
-
     print(
         f"\nDinamikus számítás: "
         f"{case['V']:.0f} km/h"
     )
 
-    dynamic_results[case["V"]] = simulate_dynamic_surface(
-        case["V"]
-    )
+    dynamic_results[case["V"]] = simulate_dynamic_surface(case["V"])
 
 # ============================================================
 # 11. CÉL-DELTA VONAL KERESÉSE
 # ============================================================
 
-K_grid, H_grid, delta_veh_grid, xP_grid, yP_grid, R_grid = (kinematic_quantities(delta_F_grid, delta_R_grid )
-)
-
+K_grid, H_grid, delta_veh_grid, xP_grid, yP_grid, R_grid = (kinematic_quantities(delta_F_grid, delta_R_grid ))
 delta_veh_deg = np.degrees(delta_veh_grid)
-
 def get_target_mask(target_delta, only_counterphase):
-
     mask = (np.abs(delta_veh_deg - target_delta) < 0.2)
-
     if only_counterphase:
         mask &= (delta_R_grid <= 0.0)
-
     mask &= (xP_grid <= 0.0 )
-
     return mask
 
 # ============================================================
@@ -405,11 +293,8 @@ def get_target_mask(target_delta, only_counterphase):
 # ============================================================
 
 result_10 = dynamic_results[10.0]
-
 R_dynamic = np.copy(R_grid)
-
 valid_10 = ((delta_R_grid <= 0.0) & (xP_grid <= 0.0))
-
 R_dynamic[~valid_10] = np.nan
 
 # ============================================================
@@ -417,11 +302,8 @@ R_dynamic[~valid_10] = np.nan
 # ============================================================
 
 result_50 = dynamic_results[50.0]
-
 ay_dynamic_50 = np.copy(result_50["max_abs_ay"])
-
 valid_50 = ((delta_R_grid <= 0.0)& (xP_grid <= 0.0))
-
 ay_dynamic_50[~valid_50] = np.nan
 
 # ============================================================
@@ -429,11 +311,8 @@ ay_dynamic_50[~valid_50] = np.nan
 # ============================================================
 
 result_90 = dynamic_results[90.0]
-
 ay_dynamic_90 = np.copy(result_90["max_abs_ay"])
-
 valid_90 = (xP_grid <= 0.0)
-
 ay_dynamic_90[~valid_90] = np.nan
 
 # ============================================================
@@ -441,11 +320,8 @@ ay_dynamic_90[~valid_90] = np.nan
 # ============================================================
 
 result_130 = dynamic_results[130.0]
-
 ay_dynamic_130 = np.copy(result_130["max_abs_ay"])
-
 valid_130 = (xP_grid <= 0.0)
-
 ay_dynamic_130[~valid_130] = np.nan
 
 # ============================================================
@@ -465,21 +341,10 @@ if np.any(mask_1):
     f_vals_1 = np.degrees(delta_F_grid[mask_1])
     r_vals_1 = np.degrees(delta_R_grid[mask_1])
 
-    print(
-        f"  Minimális kanyarodási sugár (R_min): "
-        f"{values_1[idx_1]:.3f} m"
-    )
-    print(
-        f"  Optimális d_F: {f_vals_1[idx_1]:.2f}°"
-    )
-    print(
-        f"  Optimális d_R: {r_vals_1[idx_1]:.2f}°"
-    )
-    print(
-        f"  Sebességpólus x_P pozíciója: "
-        f"{xP_grid[mask_1][idx_1]:.3f} m"
-        " (súlypont mögött)"
-    )
+    print(f"  Minimális kanyarodási sugár (R_min): " f"{values_1[idx_1]:.3f} m")
+    print(f"  Optimális d_F: {f_vals_1[idx_1]:.2f}°" )
+    print(f"  Optimális d_R: {r_vals_1[idx_1]:.2f}°")
+    print(f"  Sebességpólus x_P pozíciója: "f"{xP_grid[mask_1][idx_1]:.3f} m" " (súlypont mögött)" )
 else:
     print("  Nem található érvényes megoldás!")
 
@@ -488,38 +353,24 @@ else:
 # ------------------------------------------------------------
 
 print("\n2. ESET EREDMÉNYE (V = 50 km/h, Cél delta = 5° és 10°):")
-
 for target in [5.0, 10.0]:
     mask = get_target_mask(target, True) & np.isfinite(ay_dynamic_50)
-
     if np.any(mask):
         values = ay_dynamic_50[mask]
         idx = np.argmin(values)
-
         f_vals = np.degrees(delta_F_grid[mask])
         r_vals = np.degrees(delta_R_grid[mask])
-
-        print(
-            f"  Delta = {target:.0f}° -> Min ay (sofőr): "
-            f"{values[idx]:.3f} m/s² | d_F: "
-            f"{f_vals[idx]:.2f}°, d_R: {r_vals[idx]:.2f}°"
-        )
+        print(f"  Delta = {target:.0f}° -> Min ay (sofőr): "f"{values[idx]:.3f} m/s² | d_F: " f"{f_vals[idx]:.2f}°, d_R: {r_vals[idx]:.2f}°")
     else:
-        print(
-            f"  Delta = {target:.0f}° -> Nem található érvényes megoldás!"
-        )
+        print(f"  Delta = {target:.0f}° -> Nem található érvényes megoldás!")
 
-print(
-    "  Kompromisszumos megoldás: d_R megközelítőleg 0° "
-    "(elsőkerék kormányzás dominancia adja a legkisebb oldalgyorsulást)."
-)
+print("  Kompromisszumos megoldás: d_R megközelítőleg 0° " "(elsőkerék kormányzás dominancia adja a legkisebb oldalgyorsulást).")
 
 # ------------------------------------------------------------
 # 3. ESET: V = 90 km/h, delta = 1° és 5°
 # ------------------------------------------------------------
 
 print("\n3. ESET EREDMÉNYE (V = 90 km/h, Cél delta = 1° és 5°):")
-
 for target in [1.0, 5.0]:
     mask = get_target_mask(target, False) & np.isfinite(ay_dynamic_90)
 
@@ -536,18 +387,10 @@ for target in [1.0, 5.0]:
             f"{f_vals[idx]:.2f}°, d_R: {r_vals[idx]:.2f}°"
         )
     else:
-        print(
-            f"  Delta = {target:.0f}° -> Nem található érvényes megoldás!"
-        )
+        print(f"  Delta = {target:.0f}° -> Nem található érvényes megoldás!" )
 
-print(
-    "  Kompromisszumos megoldás: Azonos fázisú kormányzás "
-    "(d_R = d_F = delta -> k = +1.0)."
-)
-print(
-    "  Ekkor omega_z = 0 rad/s (rákmozgás / sávváltás), így az ay "
-    "oldalgyorsulás minimális (közel 0 m/s²)."
-)
+print("  Kompromisszumos megoldás: Azonos fázisú kormányzás " "(d_R = d_F = delta -> k = +1.0).")
+print("  Ekkor omega_z = 0 rad/s (rákmozgás / sávváltás), így az ay " "oldalgyorsulás minimális (közel 0 m/s²).")
 
 # ------------------------------------------------------------
 # 4. ESET: V = 130 km/h, delta = 1°
@@ -572,27 +415,13 @@ else:
     print("  Delta = 1° -> Nem található érvényes megoldás!")
 
 
-# 17. 1. ÁBRA
-#     10 km/h - R
+# 17. 1. ÁBRA  10 km/h - R
 # ============================================================
 
-deg_F_grid = np.degrees(
-    delta_F_grid
-)
-
-deg_R_grid = np.degrees(
-    delta_R_grid
-)
-
-fig1 = plt.figure(
-    figsize=(9, 7)
-)
-
-ax1 = fig1.add_subplot(
-    111,
-    projection="3d"
-)
-
+deg_F_grid = np.degrees(delta_F_grid)
+deg_R_grid = np.degrees(delta_R_grid)
+fig1 = plt.figure(figsize=(9, 7))
+ax1 = fig1.add_subplot(111,projection="3d")
 ax1.plot_surface(
     deg_F_grid,
     deg_R_grid,
@@ -604,7 +433,6 @@ ax1.plot_surface(
 )
 
 mask = get_target_mask(30.0,True)
-
 ax1.plot(
     deg_F_grid[mask],
     deg_R_grid[mask],
@@ -625,9 +453,7 @@ plt.tight_layout()
 # ============================================================
 
 fig2 = plt.figure(figsize=(9, 7))
-
 ax2 = fig2.add_subplot(111,projection="3d")
-
 ax2.plot_surface(
     deg_F_grid,
     deg_R_grid,
@@ -639,9 +465,7 @@ ax2.plot_surface(
 )
 
 for target in [5.0, 10.0]:
-
     mask = get_target_mask(target,True )
-
     ax2.plot(
         deg_F_grid[mask],
         deg_R_grid[mask],
@@ -674,9 +498,7 @@ ax3.plot_surface(
 )
 
 for target in [1.0, 5.0]:
-
     mask = get_target_mask(target, False)
-
     ax3.plot(deg_F_grid[mask],deg_R_grid[mask],ay_dynamic_90[mask],linewidth=3.5,label=f"delta = {target:.0f}°" )
 
 ax3.set_title("3. Eset: dinamikus ay felület (V=90 km/h)")
