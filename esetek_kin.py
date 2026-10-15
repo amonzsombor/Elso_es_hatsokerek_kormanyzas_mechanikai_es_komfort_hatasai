@@ -62,7 +62,7 @@ def gyorsulas_sofor(a_sx, a_sy, omega_z, X_d, Y_d):
 # ==========================================
 
 # Rács a kormányszögek vizsgálatához
-delta_F_deg = np.linspace(0.1, 45.0, 500)
+delta_F_deg = -np.linspace(0.1, 45.0, 500)
 delta_R_deg = np.linspace(-25.0, 25.0, 500)
 meshgrid_F, meshgrid_R = np.meshgrid(
     np.radians(delta_F_deg), np.radians(delta_R_deg)
@@ -78,7 +78,7 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
   print(f"VIZSGÁLAT: V = {V_kmh} km/h ({V_ms:.2f} m/s)")
   print(
       "Megengedett kormányzási mód:"
-      f" {'Kizárólag ellenfázis (delta_R <= 0)' if csak_ellenfazis else 'Azonos és ellenfázis is megengedett'}"
+      f" {'Kizárólag ellenfázis (delta_R >= 0)' if csak_ellenfazis else 'Azonos és ellenfázis is megengedett'}"
   )
 
   # Kinematika számítása a teljes rácsra
@@ -90,7 +90,7 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
 
   # Szűrő az ellentétes / azonos irányú kormányzásra
   if csak_ellenfazis:
-    valid_mask = meshgrid_R <= 0
+    valid_mask = meshgrid_R >= 0
   else:
     valid_mask = np.ones_like(meshgrid_R, dtype=bool)
 
@@ -131,13 +131,13 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
 
 if __name__ == '__main__':
   # ----------------------------------------------------
-  # 1. ESET: V = 10 km/h, delta = 30 deg, minimális R keresése
+  # 1. ESET: V = 10 km/h, delta = -30 deg, minimális R keresése
   # ----------------------------------------------------
-  res1 = vizsgal_eset(V_kmh=10, cel_deltak_deg=[30], csak_ellenfazis=True)
-  if 30 in res1:
-    data = res1[30]
+  res1 = vizsgal_eset(V_kmh=10, cel_deltak_deg=[-30], csak_ellenfazis=True)
+  if -30 in res1:
+    data = res1[-30]
     min_R_idx = np.argmin(data['R'])
-    print(f"\n1. ESET EREDMÉNYE (V = 10 km/h, Cél delta = 30°):")
+    print(f"\n1. ESET EREDMÉNYE (V = 10 km/h, Cél delta = -30°):")
     print(f"  Minimális kanyarodási sugár (R_min): {data['R'][min_R_idx]:.3f} m")
     print(f"  Optimális d_F: {data['d_F'][min_R_idx]:.2f}°")
     print(f"  Optimális d_R: {data['d_R'][min_R_idx]:.2f}°")
@@ -147,22 +147,22 @@ if __name__ == '__main__':
     )
 
   # ----------------------------------------------------
-  # 2. ESET: V = 50 km/h, delta = 5 deg és 10 deg, ay minimális (kompromisszum)
+  # 2. ESET: V = 50 km/h, delta = -5 deg és -10 deg, ay minimális (kompromisszum)
   # ----------------------------------------------------
-  res2 = vizsgal_eset(V_kmh=50, cel_deltak_deg=[5, 10], csak_ellenfazis=True)
+  res2 = vizsgal_eset(V_kmh=50, cel_deltak_deg=[-5, -10], csak_ellenfazis=True)
 
-  if 5 in res2 and 10 in res2:
-    idx5 = np.argmin(res2[5]['ay'])
-    idx10 = np.argmin(res2[10]['ay'])
+  if -5 in res2 and -10 in res2:
+    idx5 = np.argmin(res2[-5]['ay'])
+    idx10 = np.argmin(res2[-10]['ay'])
 
-    print(f"\n2. ESET EREDMÉNYE (V = 50 km/h, Cél delta = 5° és 10°):")
+    print(f"\n2. ESET EREDMÉNYE (V = 50 km/h, Cél delta = -5° és -10°):")
     print(
-        f"  Delta = 5°  -> Min ay (sofőr): {res2[5]['ay'][idx5]:.3f} m/s² | d_F:"
-        f" {res2[5]['d_F'][idx5]:.2f}°, d_R: {res2[5]['d_R'][idx5]:.2f}°"
+        f"  Delta = -5°  -> Min ay (sofőr): {res2[-5]['ay'][idx5]:.3f} m/s² | d_F:"
+        f" {res2[-5]['d_F'][idx5]:.2f}°, d_R: {res2[-5]['d_R'][idx5]:.2f}°"
     )
     print(
-        f"  Delta = 10° -> Min ay (sofőr): {res2[10]['ay'][idx10]:.3f} m/s² |"
-        f" d_F: {res2[10]['d_F'][idx10]:.2f}°, d_R: {res2[10]['d_R'][idx10]:.2f}°"
+        f"  Delta = -10° -> Min ay (sofőr): {res2[-10]['ay'][idx10]:.3f} m/s² |"
+        f" d_F: {res2[-10]['d_F'][idx10]:.2f}°, d_R: {res2[-10]['d_R'][idx10]:.2f}°"
     )
 
     print(
@@ -171,41 +171,41 @@ if __name__ == '__main__':
     )
 
   # ----------------------------------------------------
-  # 3. ESET: V = 90 km/h, delta = 1 deg és 5 deg, ay minimális
+  # 3. ESET: V = 90 km/h, delta = -1 deg és -5 deg, ay minimális
   # ----------------------------------------------------
-  res3 = vizsgal_eset(V_kmh=90, cel_deltak_deg=[1, 5], csak_ellenfazis=False)
-  if 1 in res3 and 5 in res3:
-    idx1 = np.argmin(res3[1]['ay'])
-    idx5 = np.argmin(res3[5]['ay'])
+  res3 = vizsgal_eset(V_kmh=90, cel_deltak_deg=[-1, -5], csak_ellenfazis=False)
+  if -1 in res3 and -5 in res3:
+    idx1 = np.argmin(res3[-1]['ay'])
+    idx5 = np.argmin(res3[-5]['ay'])
 
-    print(f"\n3. ESET EREDMÉNYE (V = 90 km/h, Cél delta = 1° és 5°):")
+    print(f"\n3. ESET EREDMÉNYE (V = 90 km/h, Cél delta = -1° és -5°):")
     print(
-        f"  Delta = 1° -> Min ay (sofőr): {res3[1]['ay'][idx1]:.3f} m/s² | d_F:"
-        f" {res3[1]['d_F'][idx1]:.2f}°, d_R: {res3[1]['d_R'][idx1]:.2f}°"
+        f"  Delta = -1° -> Min ay (sofőr): {res3[-1]['ay'][idx1]:.3f} m/s² | d_F:"
+        f" {res3[-1]['d_F'][idx1]:.2f}°, d_R: {res3[-1]['d_R'][idx1]:.2f}°"
     )
     print(
-        f"  Delta = 5° -> Min ay (sofőr): {res3[5]['ay'][idx5]:.3f} m/s² | d_F:"
-        f" {res3[5]['d_F'][idx5]:.2f}°, d_R: {res3[5]['d_R'][idx5]:.2f}°"
+        f"  Delta = -5° -> Min ay (sofőr): {res3[-5]['ay'][idx5]:.3f} m/s² | d_F:"
+        f" {res3[-5]['d_F'][idx5]:.2f}°, d_R: {res3[-5]['d_R'][idx5]:.2f}°"
     )
     print(
         '  Kompromisszumos megoldás: Azonos fázisú kormányzás (d_R = d_F = delta'
         ' -> k = +1.0).'
     )
     print(
-        '  Ekkor omega_z = 0 rad/s (rákmozgás / sávváltás), így az ay'
-        ' oldalgyorsulás minimális (közel 0 m/s²).'
+        'Az első és hátsó kormányszög közel azonos, ezért a szögsebesség'
+        ' kicsi, és a sofőr oldalgyorsulása is alacsony.'
     )
 
   # ----------------------------------------------------
-  # 4. ESET: V = 130 km/h, delta = 1 deg, ay minimális
+  # 4. ESET: V = 130 km/h, delta = -1 deg, ay minimális
   # ----------------------------------------------------
-  res4 = vizsgal_eset(V_kmh=130, cel_deltak_deg=[1], csak_ellenfazis=False)
-  if 1 in res4:
-    idx1 = np.argmin(res4[1]['ay'])
-    print(f"\n4. ESET EREDMÉNYE (V = 130 km/h, Cél delta = 1°):")
+  res4 = vizsgal_eset(V_kmh=130, cel_deltak_deg=[-1], csak_ellenfazis=False)
+  if -1 in res4:
+    idx1 = np.argmin(res4[-1]['ay'])
+    print(f"\n4. ESET EREDMÉNYE (V = 130 km/h, Cél delta = -1°):")
     print(
-        f"  Delta = 1° -> Min ay (sofőr): {res4[1]['ay'][idx1]:.3f} m/s² | d_F:"
-        f" {res4[1]['d_F'][idx1]:.2f}°, d_R: {res4[1]['d_R'][idx1]:.2f}°"
+        f"  Delta = -1° -> Min ay (sofőr): {res4[-1]['ay'][idx1]:.3f} m/s² | d_F:"
+        f" {res4[-1]['d_F'][idx1]:.2f}°, d_R: {res4[-1]['d_R'][idx1]:.2f}°"
     )
 
   # ----------------------------------------------------
@@ -220,7 +220,7 @@ if __name__ == '__main__':
       u1, meshgrid_F, meshgrid_R, a, b
   )
   Z1 = np.copy(R1)
-  Z1[(meshgrid_R > 0) | (xP1 > 0)] = np.nan
+  Z1[(meshgrid_R < 0) | (xP1 > 0)] = np.nan
 
   fig1 = plt.figure(figsize=(9, 7))
   ax1 = fig1.add_subplot(111, projection='3d')
@@ -233,14 +233,14 @@ if __name__ == '__main__':
       rcount=100,
       ccount=100,
   )
-  if 30 in res1:
+  if -30 in res1:
     ax1.plot(
-        res1[30]['d_F'],
-        res1[30]['d_R'],
-        res1[30]['R'],
+        res1[-30]['d_F'],
+        res1[-30]['d_R'],
+        res1[-30]['R'],
         'r-',
         linewidth=3.5,
-        label='Cél delta = 30°',
+        label='Cél delta = -30°',
     )
   ax1.set_title('1. Eset: R felület (V=10 km/h)', pad=12)
   ax1.set_xlabel('delta_F [°]', labelpad=8)
@@ -256,7 +256,7 @@ if __name__ == '__main__':
   )
   _, ay_d2, _ = gyorsulas_sofor(asx2, asy2, om2, X_driver, Y_driver)
   Z2 = np.abs(ay_d2)
-  Z2[(meshgrid_R > 0) | (xP2 > 0)] = np.nan
+  Z2[(meshgrid_R < 0) | (xP2 > 0)] = np.nan
 
   fig2 = plt.figure(figsize=(9, 7))
   ax2 = fig2.add_subplot(111, projection='3d')
@@ -269,23 +269,23 @@ if __name__ == '__main__':
       rcount=100,
       ccount=100,
   )
-  if 5 in res2:
+  if -5 in res2:
     ax2.plot(
-        res2[5]['d_F'],
-        res2[5]['d_R'],
-        res2[5]['ay'],
+        res2[-5]['d_F'],
+        res2[-5]['d_R'],
+        res2[-5]['ay'],
         'c-',
         linewidth=3.5,
-        label='delta = 5°',
+        label='delta = -5°',
     )
-  if 10 in res2:
+  if -10 in res2:
     ax2.plot(
-        res2[10]['d_F'],
-        res2[10]['d_R'],
-        res2[10]['ay'],
+        res2[-10]['d_F'],
+        res2[-10]['d_R'],
+        res2[-10]['ay'],
         'g-',
         linewidth=3.5,
-        label='delta = 10°',
+        label='delta = -10°',
     )
   ax2.set_title('2. Eset: ay felület (V=50 km/h)', pad=12)
   ax2.set_xlabel('delta_F [°]', labelpad=8)
@@ -314,23 +314,23 @@ if __name__ == '__main__':
       rcount=100,
       ccount=100,
   )
-  if 1 in res3:
+  if -1 in res3:
     ax3.plot(
-        res3[1]['d_F'],
-        res3[1]['d_R'],
-        res3[1]['ay'],
+        res3[-1]['d_F'],
+        res3[-1]['d_R'],
+        res3[-1]['ay'],
         'c-',
         linewidth=3.5,
-        label='delta = 1°',
+        label='delta = -1°',
     )
-  if 5 in res3:
+  if -5 in res3:
     ax3.plot(
-        res3[5]['d_F'],
-        res3[5]['d_R'],
-        res3[5]['ay'],
+        res3[-5]['d_F'],
+        res3[-5]['d_R'],
+        res3[-5]['ay'],
         'g-',
         linewidth=3.5,
-        label='delta = 5°',
+        label='delta = -5°',
     )
   ax3.set_title('3. Eset: ay felület (V=90 km/h)', pad=12)
   ax3.set_xlabel('delta_F [°]', labelpad=8)
@@ -359,14 +359,14 @@ if __name__ == '__main__':
       rcount=100,
       ccount=100,
   )
-  if 1 in res4:
+  if -1 in res4:
     ax4.plot(
-        res4[1]['d_F'],
-        res4[1]['d_R'],
-        res4[1]['ay'],
+        res4[-1]['d_F'],
+        res4[-1]['d_R'],
+        res4[-1]['ay'],
         'm-',
         linewidth=3.5,
-        label='delta = 1°',
+        label='delta = -1°',
     )
   ax4.set_title('4. Eset: ay felület (V=130 km/h)', pad=12)
   ax4.set_xlabel('delta_F [°]', labelpad=8)
@@ -385,12 +385,12 @@ if __name__ == '__main__':
   ax5 = fig5.add_subplot(111)
 
   esetek_1 = [
-      (10, 30, res1),
-      (50, 5, res2),
-      (50, 10, res2),
-      (90, 1, res3),
-      (90, 5, res3),
-      (130, 1, res4),
+      (10, -30, res1),
+      (50, -5, res2),
+      (50, -10, res2),
+      (90, -1, res3),
+      (90, -5, res3),
+      (130, -1, res4),
   ]
 
   for V_kmh, cel_d, eredmenyek in esetek_1:
@@ -441,12 +441,12 @@ if __name__ == '__main__':
   ax6 = fig6.add_subplot(111)
 
   esetek_2 = [
-      (10, 30, res1),
-      (50, 5, res2),
-      (50, 10, res2),
-      (90, 1, res3),
-      (90, 5, res3),
-      (130, 1, res4),
+      (10, -30, res1),
+      (50, -5, res2),
+      (50, -10, res2),
+      (90, -1, res3),
+      (90, -5, res3),
+      (130, -1, res4),
   ]
 
   for V_kmh, cel_d, eredmenyek in esetek_2:
