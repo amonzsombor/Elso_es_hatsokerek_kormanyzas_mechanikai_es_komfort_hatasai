@@ -15,7 +15,7 @@ Y_driver = w / 4.0  # 0.45 m
 
 
 # ==========================================
-# Kinematikai függvények (Szakdolgozat 3. fejezet)
+# Kinematikai függvények
 # ==========================================
 def kinematika(u, delta_F, delta_R, a, b):
   """A kinematikus bicikli modell mozgásegyenletei."""
@@ -37,7 +37,7 @@ def kinematika(u, delta_F, delta_R, a, b):
 
   # Sebességpólus (ICR) koordinátái a súlyponthoz képest
   denom = tan_F - tan_R
-  # Kerüljük a nullával való osztást tiszta egyenes haladásnál
+  # Nullával való osztást tiszta egyenes haladásnál kerülése
   denom_safe = np.where(np.abs(denom) < 1e-6, 1e-6, denom)
 
   x_P = -(a * tan_R + b * tan_F) / denom_safe
@@ -102,14 +102,14 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
   for cel_d in cel_deltak_deg:
     cel_rad = np.radians(cel_d)
 
-    # Keressük azokat a szögeket, ahol delta_veh közel van a célhoz (+- 0.2 fok)
+    # Azok a szögek, ahol delta_veh közel van a célhoz (+- 0.2 fok)
     delta_mask = valid_mask & (np.abs(np.degrees(delta_veh) - cel_d) < 0.2)
 
     if not np.any(delta_mask):
       print(f"  -> Cél delta = {cel_d}°: Nem található érvényes megoldás!")
       continue
 
-    # Kinyerjük a megfelelő indexeket
+    # A megfelelő indexek kiválasztása a rácsból
     idx = np.where(delta_mask)
     f_vals = np.degrees(meshgrid_F[idx])
     r_vals = np.degrees(meshgrid_R[idx])
@@ -128,7 +128,6 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
 
   return eredmenyek
 
-
 if __name__ == '__main__':
   # ----------------------------------------------------
   # 1. ESET: V = 10 km/h, delta = -30 deg, minimális R keresése
@@ -141,13 +140,10 @@ if __name__ == '__main__':
     print(f"  Minimális kanyarodási sugár (R_min): {data['R'][min_R_idx]:.3f} m")
     print(f"  Optimális d_F: {data['d_F'][min_R_idx]:.2f}°")
     print(f"  Optimális d_R: {data['d_R'][min_R_idx]:.2f}°")
-    print(
-        f"  Sebességpólus x_P pozíciója: {data['xP'][min_R_idx]:.3f} m"
-        ' (súlypont mögött)'
-    )
+    print(f"  Sebességpólus x_P pozíciója: {data['xP'][min_R_idx]:.3f} m" ' (súlypont mögött)')
 
   # ----------------------------------------------------
-  # 2. ESET: V = 50 km/h, delta = -5 deg és -10 deg, ay minimális (kompromisszum)
+  # 2. ESET: V = 50 km/h, delta = -5 deg és -10 deg, ay minimális
   # ----------------------------------------------------
   res2 = vizsgal_eset(V_kmh=50, cel_deltak_deg=[-5, -10], csak_ellenfazis=True)
 
@@ -287,7 +283,7 @@ if __name__ == '__main__':
         linewidth=3.5,
         label='delta = -10°',
     )
-  ax2.set_title('2. Eset: ay felület (V=50 km/h)', pad=12)
+  ax2.set_title('2. Eset: ay_sofőr felület (V=50 km/h)', pad=12)
   ax2.set_xlabel('delta_F [°]', labelpad=8)
   ax2.set_ylabel('delta_R [°]', labelpad=8)
   ax2.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
@@ -332,7 +328,7 @@ if __name__ == '__main__':
         linewidth=3.5,
         label='delta = -5°',
     )
-  ax3.set_title('3. Eset: ay felület (V=90 km/h)', pad=12)
+  ax3.set_title('3. Eset: ay_sofőr felület (V=90 km/h)', pad=12)
   ax3.set_xlabel('delta_F [°]', labelpad=8)
   ax3.set_ylabel('delta_R [°]', labelpad=8)
   ax3.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
@@ -368,7 +364,7 @@ if __name__ == '__main__':
         linewidth=3.5,
         label='delta = -1°',
     )
-  ax4.set_title('4. Eset: ay felület (V=130 km/h)', pad=12)
+  ax4.set_title('4. Eset: ay_sofőr felület (V=130 km/h)', pad=12)
   ax4.set_xlabel('delta_F [°]', labelpad=8)
   ax4.set_ylabel('delta_R [°]', labelpad=8)
   ax4.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
@@ -379,7 +375,6 @@ if __name__ == '__main__':
 
   # ----------------------------------------------------
   # PLUSZ 1. GRAFIKON: delta_F / delta_R arány - sofőr oldalgyorsulás
-  # Az előző szimuláció eredményeiből készül, új kormányszögek nélkül.
   # ----------------------------------------------------
   fig5 = plt.figure(figsize=(9, 7))
   ax5 = fig5.add_subplot(111)
@@ -402,7 +397,7 @@ if __name__ == '__main__':
     d_R = data['d_R']
     ay = data['ay']
 
-    # A 0°-hoz közeli hátsó kormányszögnél az arány numerikusan
+    # A 0°-hoz közeli hátsó kormányszögnél az arány
     ratio = np.divide(
         d_F,
         d_R,
@@ -434,8 +429,7 @@ if __name__ == '__main__':
   plt.tight_layout()
 
   # ----------------------------------------------------
-  # PLUSZ 2. GRAFIKON: delta_F / delta_R arány - kanyarodási sugár
-  # Az előző szimuláció eredményeiből készül, R <= 15 m feltétellel.
+  # PLUSZ 2. GRAFIKON: delta_F / delta_R arány - kanyarodási sugár R <= 15 m feltétellel
   # ----------------------------------------------------
   fig6 = plt.figure(figsize=(9, 7))
   ax6 = fig6.add_subplot(111)
