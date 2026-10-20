@@ -373,7 +373,7 @@ ax1.plot(
     label="Cél delta = -30°"
 )
 
-ax1.set_title("1. Eset: dinamikus R felület (V=10 km/h)")
+ax1.set_title("1. dinamikus eset: R felület (V=10 km/h)")
 ax1.set_xlabel("delta_F [°]")
 ax1.set_ylabel("delta_R [°]")
 ax1.set_zlabel("R [m]")
@@ -405,7 +405,7 @@ for target in [-5.0, -10.0]:
         label=f"delta = {target:.0f}°"
     )
 
-ax2.set_title("2. Eset: dinamikus ay_sofőr felület (V=50 km/h)")
+ax2.set_title("2. dinamikus eset: ay_sofőr felület (V=50 km/h)")
 ax2.set_xlabel("delta_F [°]")
 ax2.set_ylabel("delta_R [°]")
 ax2.set_zlabel("max |ay_sofőr| [m/s²]")
@@ -431,7 +431,7 @@ for target in [-1.0, -5.0]:
     mask = get_target_mask(target, False)
     ax3.plot(deg_F_grid[mask],deg_R_grid[mask],ay_dynamic_90[mask],linewidth=3.5,label=f"delta = {target:.0f}°" )
 
-ax3.set_title("3. Eset: dinamikus ay_sofőr felület (V=90 km/h)")
+ax3.set_title("3. dinamikus eset: ay_sofőr felület (V=90 km/h)")
 ax3.set_xlabel("delta_F [°]")
 ax3.set_ylabel("delta_R [°]")
 ax3.set_zlabel("max |ay_sofőr| [m/s²]")
@@ -462,7 +462,7 @@ ax4.plot(
     label="delta = -1°"
 )
 
-ax4.set_title("4. Eset: dinamikus ay_sofőr felület (V=130 km/h)")
+ax4.set_title("4. dinamikus eset: ay_sofőr felület (V=130 km/h)")
 ax4.set_xlabel("delta_F [°]")
 ax4.set_ylabel("delta_R [°]")
 ax4.set_zlabel("max |ay_sofőr| [m/s²]")

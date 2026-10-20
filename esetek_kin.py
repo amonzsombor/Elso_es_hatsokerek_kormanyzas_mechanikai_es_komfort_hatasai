@@ -238,7 +238,7 @@ if __name__ == '__main__':
         linewidth=3.5,
         label='Cél delta = -30°',
     )
-  ax1.set_title('1. Eset: R felület (V=10 km/h)', pad=12)
+  ax1.set_title('1. kinematikus eset: R felület (V=10 km/h)', pad=12)
   ax1.set_xlabel('delta_F [°]', labelpad=8)
   ax1.set_ylabel('delta_R [°]', labelpad=8)
   ax1.set_zlabel('R [m]', labelpad=8)
@@ -283,7 +283,7 @@ if __name__ == '__main__':
         linewidth=3.5,
         label='delta = -10°',
     )
-  ax2.set_title('2. Eset: ay_sofőr felület (V=50 km/h)', pad=12)
+  ax2.set_title('2. kinematikus eset: ay_sofőr felület (V=50 km/h)', pad=12)
   ax2.set_xlabel('delta_F [°]', labelpad=8)
   ax2.set_ylabel('delta_R [°]', labelpad=8)
   ax2.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
@@ -328,7 +328,7 @@ if __name__ == '__main__':
         linewidth=3.5,
         label='delta = -5°',
     )
-  ax3.set_title('3. Eset: ay_sofőr felület (V=90 km/h)', pad=12)
+  ax3.set_title('3. kinematikus eset: ay_sofőr felület (V=90 km/h)', pad=12)
   ax3.set_xlabel('delta_F [°]', labelpad=8)
   ax3.set_ylabel('delta_R [°]', labelpad=8)
   ax3.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
@@ -364,7 +364,7 @@ if __name__ == '__main__':
         linewidth=3.5,
         label='delta = -1°',
     )
-  ax4.set_title('4. Eset: ay_sofőr felület (V=130 km/h)', pad=12)
+  ax4.set_title('4. kinematikus eset: ay_sofőr felület (V=130 km/h)', pad=12)
   ax4.set_xlabel('delta_F [°]', labelpad=8)
   ax4.set_ylabel('delta_R [°]', labelpad=8)
   ax4.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
