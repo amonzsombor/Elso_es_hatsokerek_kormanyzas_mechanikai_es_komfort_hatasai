@@ -235,8 +235,23 @@ def get_target_mask(target_delta, only_counterphase):
 # ============================================================
 result_10 = dynamic_results[10.0]
 R_dynamic = np.copy(R_grid)
-valid_10 = ((delta_R_grid >= 0.0) & (xP_grid <= 0.0))
+
+# Eredeti szűrések
+valid_10 = (delta_R_grid >= 0.0) & (xP_grid <= 0.0)
 R_dynamic[~valid_10] = np.nan
+
+# Kizárt téglalap alakú tartomány az első ábrán
+deg_F_grid = np.degrees(delta_F_grid)
+deg_R_grid = np.degrees(delta_R_grid)
+
+kizart_tartomany = (
+    (deg_F_grid >= -5.0)
+    & (deg_F_grid <= 0.0)
+    & (deg_R_grid >= 0.0)
+    & (deg_R_grid <= 5.0)
+)
+
+R_dynamic[kizart_tartomany] = np.nan
 
 # ============================================================
 # 13. DINAMIKUS ay FELÜLET - 50 KM/H
@@ -364,7 +379,7 @@ ax1.plot_surface(
     ccount=100
 )
 
-mask = get_target_mask(-30.0,True)
+mask = get_target_mask(-30.0, True) & np.isfinite(R_dynamic)
 ax1.plot(
     deg_F_grid[mask],
     deg_R_grid[mask],

@@ -216,7 +216,19 @@ if __name__ == '__main__':
       u1, meshgrid_F, meshgrid_R, a, b
   )
   Z1 = np.copy(R1)
+
+  # Eredeti szűrések
   Z1[(meshgrid_R < 0) | (xP1 > 0)] = np.nan
+
+  # Kizárt tartomány az első grafikonon
+  kizart_tartomany = (
+      (deg_F_grid >= -10.0)
+      & (deg_F_grid <= 0.0)
+      & (deg_R_grid >= 0.0)
+      & (deg_R_grid <= 10.0)
+  )
+
+  Z1[kizart_tartomany] = np.nan
 
   fig1 = plt.figure(figsize=(9, 7))
   ax1 = fig1.add_subplot(111, projection='3d')
