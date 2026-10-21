@@ -245,10 +245,10 @@ deg_F_grid = np.degrees(delta_F_grid)
 deg_R_grid = np.degrees(delta_R_grid)
 
 kizart_tartomany = (
-    (deg_F_grid >= -5.0)
+    (deg_F_grid >= -10.0)
     & (deg_F_grid <= 0.0)
     & (deg_R_grid >= 0.0)
-    & (deg_R_grid <= 5.0)
+    & (deg_R_grid <= 10.0)
 )
 
 R_dynamic[kizart_tartomany] = np.nan
