@@ -213,50 +213,93 @@ if __name__ == '__main__':
   deg_F_grid = np.degrees(meshgrid_F)
   deg_R_grid = np.degrees(meshgrid_R)
 
-  # 1. Grafikon: Sugár R felület (10 km/h)
+
+# 1. Grafikon: Sugár R felület (10 km/h)
   u1 = 10 / 3.6
+
   d_v1, om1, v1, asx1, asy1, xP1, yP1, R1 = kinematika(
-      u1, meshgrid_F, meshgrid_R, a, b
+    u1, meshgrid_F, meshgrid_R, a, b
   )
+
   Z1 = np.copy(R1)
 
-  # Eredeti szűrések
-  Z1[(meshgrid_R < 0) | (xP1 > 0)] = np.nan
+# Érvényes felülettartomány
+  valid_surface = (meshgrid_R >= 0) & (xP1 <= 0)
 
-  # Kizárt tartomány az első grafikonon
+# Kizárt tartomány az első grafikonon
   kizart_tartomany = (
-      (deg_F_grid >= -5)
-      & (deg_F_grid <= 0.0)
-      & (deg_R_grid >= 0.0)
-      & (deg_R_grid <= 5)
-  )
+    (deg_F_grid >= -5)
+    & (deg_F_grid <= 0.0)
+    & (deg_R_grid >= 0.0)
+    & (deg_R_grid <= 5)
+)
 
-  Z1[kizart_tartomany] = np.nan
+# Felület maszkolása
+  Z1[~valid_surface | kizart_tartomany] = np.nan
 
+# Ábra létrehozása
   fig1 = plt.figure(figsize=(9, 7))
-  ax1 = fig1.add_subplot(111, projection='3d')
+  ax1 = fig1.add_subplot(111, projection="3d")
+  ax1.view_init(elev=25, azim=120)
+
   surf1 = ax1.plot_surface(
-      deg_F_grid,
-      deg_R_grid,
-      Z1,
-      cmap='viridis_r',
-      alpha=0.75,
-      rcount=100,
-      ccount=100,
+    deg_F_grid,
+    deg_R_grid,
+    Z1,
+    cmap="viridis_r",
+    alpha=0.75,
+    rcount=100,
+    ccount=100,
   )
-  if -30/15 in res1:
-    ax1.plot(
-        res1[-30/15]['d_F'],
-        res1[-30/15]['d_R'],
-        res1[-30/15]['R'],
-        'r-',
-        linewidth=3.5,
-        label='Cél SWA = -30° ($\delta$=-2°)',
+
+# Célértékhez tartozó piros vonal
+  cel = -30 / 15
+
+  if cel in res1:
+    dF_line = np.asarray(res1[cel]["d_F"])
+    dR_line = np.asarray(res1[cel]["d_R"])
+    R_line = np.asarray(res1[cel]["R"])
+
+    # A kinematika függvény radiánban várja a kormányszögeket
+    _, _, _, _, _, xP_line, _, _ = kinematika(
+        u1,
+        np.deg2rad(dF_line),
+        np.deg2rad(dR_line),
+        a,
+        b,
     )
-  ax1.set_xlabel('$\delta_F [°]$', labelpad=8)
-  ax1.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax1.set_zlabel('R [m]', labelpad=8)
+
+    # A piros vonal érvényességi feltételei
+    valid_line = (
+        (dR_line >= 0)
+        & (xP_line <= 0)
+        & ~(
+            (dF_line >= -5)
+            & (dF_line <= 0.0)
+            & (dR_line >= 0.0)
+            & (dR_line <= 5)
+        )
+    )
+
+    # Érvénytelen pontok megszakítják a vonalat
+    dF_plot = np.where(valid_line, dF_line, np.nan)
+    dR_plot = np.where(valid_line, dR_line, np.nan)
+    R_plot = np.where(valid_line, R_line, np.nan)
+
+    ax1.plot(
+        dF_plot,
+        dR_plot,
+        R_plot,
+        "r-",
+        linewidth=3.5,
+        label=r"Cél SWA = -30° ($\delta=-2^\circ$)",
+    )
+
+  ax1.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+  ax1.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+  ax1.set_zlabel("R [m]", labelpad=8)
   ax1.legend()
+
   plt.tight_layout()
 
   # 2. Grafikon: ay felület (50 km/h)
