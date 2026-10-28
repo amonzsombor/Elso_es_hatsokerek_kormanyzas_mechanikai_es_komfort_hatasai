@@ -366,30 +366,78 @@ else:
 # ============================================================
 # 17. 1. ÁBRA  10 km/h - R
 # ============================================================
+
+# Dinamikus eset: R felület és célérték-görbe
 deg_F_grid = np.degrees(delta_F_grid)
 deg_R_grid = np.degrees(delta_R_grid)
+
 fig1 = plt.figure(figsize=(9, 7))
-ax1 = fig1.add_subplot(111,projection="3d")
+ax1 = fig1.add_subplot(111, projection="3d")
+ax1.view_init(elev=25, azim=120)
+
+# Érvényes felülettartomány
+valid_surface = np.isfinite(R_dynamic)
+
+# Felület kirajzolása
+R_plot = np.where(valid_surface, R_dynamic, np.nan)
+
 ax1.plot_surface(
     deg_F_grid,
     deg_R_grid,
-    R_dynamic,
+    R_plot,
     cmap="viridis_r",
     alpha=0.75,
     rcount=100,
     ccount=100
 )
 
-mask = get_target_mask(-30.0/15.0, True) & np.isfinite(R_dynamic)
-ax1.plot(
-    deg_F_grid[mask],
-    deg_R_grid[mask],
-    R_dynamic[mask],
-    linewidth=3.5,
-    label="Cél SWA = -30°, ($\delta$=-2°)"
-)
-ax1.set_xlabel("$\delta_F [°]$")
-ax1.set_ylabel("$\delta_R [°]$")
+# Célértékhez tartozó pontok kiválasztása
+mask = get_target_mask(-30.0 / 15.0, True)
+mask &= np.isfinite(R_dynamic)
+
+# A görbe csak a célértéknek megfelelő és érvényes pontokból álljon
+dF_line = deg_F_grid[mask]
+dR_line = deg_R_grid[mask]
+R_line = R_dynamic[mask]
+
+# Rendezés az első kerék kormányszöge szerint
+order = np.argsort(dF_line)
+dF_line = dF_line[order]
+dR_line = dR_line[order]
+R_line = R_line[order]
+
+# A szomszédos pontok közötti nagy ugrások megszakítása
+if len(dF_line) > 1:
+    gaps = (
+        (np.abs(np.diff(dF_line)) > 1.0)
+        | (np.abs(np.diff(dR_line)) > 1.0)
+    )
+
+    dF_plot = []
+    dR_plot = []
+    R_plot_line = []
+
+    for i in range(len(dF_line)):
+        dF_plot.append(dF_line[i])
+        dR_plot.append(dR_line[i])
+        R_plot_line.append(R_line[i])
+
+        if i < len(gaps) and gaps[i]:
+            dF_plot.append(np.nan)
+            dR_plot.append(np.nan)
+            R_plot_line.append(np.nan)
+
+    ax1.plot(
+        dF_plot,
+        dR_plot,
+        R_plot_line,
+        "r-",
+        linewidth=3.5,
+        label=r"Cél SWA = -30° ($\delta=-2^\circ$)"
+    )
+
+ax1.set_xlabel(r"$\delta_F$ [°]")
+ax1.set_ylabel(r"$\delta_R$ [°]")
 ax1.set_zlabel("R [m]")
 ax1.legend()
 plt.tight_layout()
