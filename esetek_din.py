@@ -1,6 +1,6 @@
+# Dinamikus bicikli modell összkerék kormányzásra
 import numpy as np
 import matplotlib.pyplot as plt
-# DINAMIKUS 4-KERÉK-KORMÁNYZÁS
 
 # ============================================================
 # 1. GEOMETRIA

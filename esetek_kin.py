@@ -1,3 +1,4 @@
+# Kinematikus bicikli modell összkerék kormányzásra
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -28,8 +29,9 @@ def kinematika(u, delta_F, delta_R, a, b):
   # Laterális sebesség
   v = u * (b * tan_F + a * tan_R) / (a + b)
 
-  # Tényleges jármű kormányszög (delta)
-  delta_veh = np.arctan2(v, u)
+  # Tényleges jármű kormányszög (SWA)
+  delta_veh = np.arctan2(v, u) 
+
 
   # Súlyponti gyorsulások stacioner kanyarodásnál
   a_sx = -v * omega_z
@@ -130,20 +132,20 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
 
 if __name__ == '__main__':
   # ----------------------------------------------------
-  # 1. ESET: V = 10 km/h, delta = -30 deg, minimális R keresése
+  # 1. ESET: V = 10 km/h, SWA = -30 deg, minimális R keresése
   # ----------------------------------------------------
   res1 = vizsgal_eset(V_kmh=10, cel_deltak_deg=[-30], csak_ellenfazis=True)
   if -30 in res1:
     data = res1[-30]
     min_R_idx = np.argmin(data['R'])
-    print(f"\n1. ESET EREDMÉNYE (V = 10 km/h, Cél delta = -30°):")
+    print(f"\n1. ESET EREDMÉNYE (V = 10 km/h, Cél SWA = -30°):")
     print(f"  Minimális kanyarodási sugár (R_min): {data['R'][min_R_idx]:.3f} m")
     print(f"  Optimális d_F: {data['d_F'][min_R_idx]:.2f}°")
     print(f"  Optimális d_R: {data['d_R'][min_R_idx]:.2f}°")
     print(f"  Sebességpólus x_P pozíciója: {data['xP'][min_R_idx]:.3f} m" ' (súlypont mögött)')
 
   # ----------------------------------------------------
-  # 2. ESET: V = 50 km/h, delta = -5 deg és -10 deg, ay minimális
+  # 2. ESET: V = 50 km/h, SWA = -5 deg és -10 deg, ay minimális
   # ----------------------------------------------------
   res2 = vizsgal_eset(V_kmh=50, cel_deltak_deg=[-5, -10], csak_ellenfazis=True)
 
@@ -151,13 +153,13 @@ if __name__ == '__main__':
     idx5 = np.argmin(res2[-5]['ay'])
     idx10 = np.argmin(res2[-10]['ay'])
 
-    print(f"\n2. ESET EREDMÉNYE (V = 50 km/h, Cél delta = -5° és -10°):")
+    print(f"\n2. ESET EREDMÉNYE (V = 50 km/h, Cél SWA = -5° és -10°):")
     print(
-        f"  Delta = -5°  -> Min ay (sofőr): {res2[-5]['ay'][idx5]:.3f} m/s² | d_F:"
+        f"  SWA = -5°  -> Min ay (sofőr): {res2[-5]['ay'][idx5]:.3f} m/s² | d_F:"
         f" {res2[-5]['d_F'][idx5]:.2f}°, d_R: {res2[-5]['d_R'][idx5]:.2f}°"
     )
     print(
-        f"  Delta = -10° -> Min ay (sofőr): {res2[-10]['ay'][idx10]:.3f} m/s² |"
+        f"  SWA = -10° -> Min ay (sofőr): {res2[-10]['ay'][idx10]:.3f} m/s² |"
         f" d_F: {res2[-10]['d_F'][idx10]:.2f}°, d_R: {res2[-10]['d_R'][idx10]:.2f}°"
     )
 
@@ -167,20 +169,20 @@ if __name__ == '__main__':
     )
 
   # ----------------------------------------------------
-  # 3. ESET: V = 90 km/h, delta = -1 deg és -5 deg, ay minimális
+  # 3. ESET: V = 90 km/h, SWA = -1 deg és -5 deg, ay minimális
   # ----------------------------------------------------
   res3 = vizsgal_eset(V_kmh=90, cel_deltak_deg=[-1, -5], csak_ellenfazis=False)
   if -1 in res3 and -5 in res3:
     idx1 = np.argmin(res3[-1]['ay'])
     idx5 = np.argmin(res3[-5]['ay'])
 
-    print(f"\n3. ESET EREDMÉNYE (V = 90 km/h, Cél delta = -1° és -5°):")
+    print(f"\n3. ESET EREDMÉNYE (V = 90 km/h, Cél SWA = -1° és -5°):")
     print(
-        f"  Delta = -1° -> Min ay (sofőr): {res3[-1]['ay'][idx1]:.3f} m/s² | d_F:"
+        f"  SWA = -1° -> Min ay (sofőr): {res3[-1]['ay'][idx1]:.3f} m/s² | d_F:"
         f" {res3[-1]['d_F'][idx1]:.2f}°, d_R: {res3[-1]['d_R'][idx1]:.2f}°"
     )
     print(
-        f"  Delta = -5° -> Min ay (sofőr): {res3[-5]['ay'][idx5]:.3f} m/s² | d_F:"
+        f"  SWA = -5° -> Min ay (sofőr): {res3[-5]['ay'][idx5]:.3f} m/s² | d_F:"
         f" {res3[-5]['d_F'][idx5]:.2f}°, d_R: {res3[-5]['d_R'][idx5]:.2f}°"
     )
     print(
@@ -193,14 +195,14 @@ if __name__ == '__main__':
     )
 
   # ----------------------------------------------------
-  # 4. ESET: V = 130 km/h, delta = -1 deg, ay minimális
+  # 4. ESET: V = 130 km/h, SWA = -1 deg, ay minimális
   # ----------------------------------------------------
   res4 = vizsgal_eset(V_kmh=130, cel_deltak_deg=[-1], csak_ellenfazis=False)
   if -1 in res4:
     idx1 = np.argmin(res4[-1]['ay'])
-    print(f"\n4. ESET EREDMÉNYE (V = 130 km/h, Cél delta = -1°):")
+    print(f"\n4. ESET EREDMÉNYE (V = 130 km/h, Cél SWA = -1°):")
     print(
-        f"  Delta = -1° -> Min ay (sofőr): {res4[-1]['ay'][idx1]:.3f} m/s² | d_F:"
+        f"  SWA = -1° -> Min ay (sofőr): {res4[-1]['ay'][idx1]:.3f} m/s² | d_F:"
         f" {res4[-1]['d_F'][idx1]:.2f}°, d_R: {res4[-1]['d_R'][idx1]:.2f}°"
     )
 
@@ -248,11 +250,10 @@ if __name__ == '__main__':
         res1[-30]['R'],
         'r-',
         linewidth=3.5,
-        label='Cél delta = -30°',
+        label='Cél SWA = -30° ($\delta$=-2°)',
     )
-  ax1.set_title('1. kinematikus eset: R felület (V=10 km/h)', pad=12)
-  ax1.set_xlabel('delta_F [°]', labelpad=8)
-  ax1.set_ylabel('delta_R [°]', labelpad=8)
+  ax1.set_xlabel('$\delta_F [°]$', labelpad=8)
+  ax1.set_ylabel('$\delta_R [°]$', labelpad=8)
   ax1.set_zlabel('R [m]', labelpad=8)
   ax1.legend()
   plt.tight_layout()
@@ -284,7 +285,7 @@ if __name__ == '__main__':
         res2[-5]['ay'],
         'c-',
         linewidth=3.5,
-        label='delta = -5°',
+        label='SWA = -5° ($\delta$=-0,33°)',
     )
   if -10 in res2:
     ax2.plot(
@@ -293,12 +294,11 @@ if __name__ == '__main__':
         res2[-10]['ay'],
         'g-',
         linewidth=3.5,
-        label='delta = -10°',
+        label='SWA = -10° ($\delta$=-0,67°)',
     )
-  ax2.set_title('2. kinematikus eset: ay_sofőr felület (V=50 km/h)', pad=12)
-  ax2.set_xlabel('delta_F [°]', labelpad=8)
-  ax2.set_ylabel('delta_R [°]', labelpad=8)
-  ax2.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
+    ax2.set_xlabel('$\delta_F [°]$', labelpad=8)
+  ax2.set_ylabel('$\delta_R [°]$', labelpad=8)
+  ax2.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
   ax2.legend()
   plt.tight_layout()
 
@@ -329,7 +329,7 @@ if __name__ == '__main__':
         res3[-1]['ay'],
         'c-',
         linewidth=3.5,
-        label='delta = -1°',
+        label='SWA = -1° ($\delta$=-0,067°)',
     )
   if -5 in res3:
     ax3.plot(
@@ -338,12 +338,12 @@ if __name__ == '__main__':
         res3[-5]['ay'],
         'g-',
         linewidth=3.5,
-        label='delta = -5°',
+        label='SWA = -5° ($\delta$=-0,33°)',
     )
   ax3.set_title('3. kinematikus eset: ay_sofőr felület (V=90 km/h)', pad=12)
-  ax3.set_xlabel('delta_F [°]', labelpad=8)
-  ax3.set_ylabel('delta_R [°]', labelpad=8)
-  ax3.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
+  ax3.set_xlabel('$\delta_F [°]$', labelpad=8)
+  ax3.set_ylabel('$\delta_R [°]$', labelpad=8)
+  ax3.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
   ax3.legend()
   plt.tight_layout()
 
@@ -374,12 +374,12 @@ if __name__ == '__main__':
         res4[-1]['ay'],
         'm-',
         linewidth=3.5,
-        label='delta = -1°',
+        label='SWA = -1° ($\delta$=-0,067°)',
     )
   ax4.set_title('4. kinematikus eset: ay_sofőr felület (V=130 km/h)', pad=12)
-  ax4.set_xlabel('delta_F [°]', labelpad=8)
-  ax4.set_ylabel('delta_R [°]', labelpad=8)
-  ax4.set_zlabel('ay_sofőr [m/s²]', labelpad=8)
+  ax4.set_xlabel('$\delta_F [°]$', labelpad=8)
+  ax4.set_ylabel('$\delta_R [°]$', labelpad=8)
+  ax4.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
   ax4.legend()
   plt.tight_layout()
 
