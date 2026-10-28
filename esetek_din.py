@@ -34,8 +34,8 @@ F_F = 0.0
 # 4. KORMÁNYZÁSI RÁCS
 # ============================================================
 
-N_F = 120
-N_R = 120
+N_F = 300
+N_R = 300
 
 delta_F_deg = -np.linspace(0.1,45.0, N_F )
 delta_R_deg = np.linspace(-25.0,25.0,N_R)
@@ -54,7 +54,7 @@ def kinematic_quantities(delta_F,delta_R):
 
     # A tényleges jármű-kormányszög
     delta_veh = np.arctan2(K, 1.0)
-
+    SWA = delta_veh*15
     # Sebességpólus
     denom = tan_F - tan_R
     denom_safe = np.where(np.abs(denom) < 1e-8,np.where(denom >= 0.0, 1e-8, -1e-8),denom )
@@ -183,28 +183,28 @@ cases = [
     {
         "case": 1,
         "V": 10.0,
-        "targets": [-30.0],
+        "targets": [-30.0/15.0],
         "only_counterphase": True,
         "quantity": "R"
     },
     {
         "case": 2,
         "V": 50.0,
-        "targets": [-5.0, -10.0],
+        "targets": [-5.0/15.0, -10.0/15.0],
         "only_counterphase": True,
         "quantity": "ay"
     },
     {
         "case": 3,
         "V": 90.0,
-        "targets": [-1.0, -5.0],
+        "targets": [-1.0/15.0, -5.0/15.0],
         "only_counterphase": False,
         "quantity": "ay"
     },
     {
         "case": 4,
         "V": 130.0,
-        "targets": [-1.0],
+        "targets": [-1.0/15.0],
         "only_counterphase": False,
         "quantity": "ay"
     }
@@ -225,6 +225,7 @@ K_grid, H_grid, delta_veh_grid, xP_grid, yP_grid, R_grid = (kinematic_quantities
 delta_veh_deg = np.degrees(delta_veh_grid)
 def get_target_mask(target_delta, only_counterphase):
     mask = (np.abs(delta_veh_deg - target_delta) < 0.2)
+
     if only_counterphase:
         mask &= (delta_R_grid >= 0.0)
     mask &= (xP_grid <= 0.0 )
@@ -245,10 +246,10 @@ deg_F_grid = np.degrees(delta_F_grid)
 deg_R_grid = np.degrees(delta_R_grid)
 
 kizart_tartomany = (
-    (deg_F_grid >= -10.0)
+    (deg_F_grid >= -5.0)
     & (deg_F_grid <= 0.0)
     & (deg_R_grid >= 0.0)
-    & (deg_R_grid <= 10.0)
+    & (deg_R_grid <= 5.0)
 )
 
 R_dynamic[kizart_tartomany] = np.nan
@@ -280,9 +281,9 @@ ay_dynamic_130[~valid_130] = np.nan
 # ============================================================
 # 16. EREDMÉNYEK KIÍRÁSA
 # ============================================================
-print("\n1. ESET EREDMÉNYE (V = 10 km/h, Cél delta = -30°):")
+print("\n1. ESET EREDMÉNYE (V = 10 km/h, Cél SWA = -30°):")
 
-mask_1 = get_target_mask(-30.0, True) & np.isfinite(R_dynamic)
+mask_1 = get_target_mask(-30.0/15.0, True) & np.isfinite(R_dynamic)
 if np.any(mask_1):
     values_1 = R_dynamic[mask_1]
     idx_1 = np.argmin(values_1)
@@ -298,29 +299,29 @@ else:
     print("  Nem található érvényes megoldás!")
 
 # ------------------------------------------------------------
-# 2. ESET: V = 50 km/h, delta = -5° és -10°
+# 2. ESET: V = 50 km/h, SWA = -5° és -10°
 # ------------------------------------------------------------
 
-print("\n2. ESET EREDMÉNYE (V = 50 km/h, Cél delta = -5° és -10°):")
-for target in [-5.0, -10.0]:
+print("\n2. ESET EREDMÉNYE (V = 50 km/h, Cél SWA = -5° és -10°):")
+for target in [-5.0/15.0, -10.0/15.0]:
     mask = get_target_mask(target, True) & np.isfinite(ay_dynamic_50)
     if np.any(mask):
         values = ay_dynamic_50[mask]
         idx = np.argmin(values)
         f_vals = np.degrees(delta_F_grid[mask])
         r_vals = np.degrees(delta_R_grid[mask])
-        print(f"  Delta = {target:.0f}° -> Min ay (sofőr): "f"{values[idx]:.3f} m/s² | d_F: " f"{f_vals[idx]:.2f}°, d_R: {r_vals[idx]:.2f}°")
+        print(f"  SWA = {target*15.0:.3f}° -> Min ay (sofőr): "f"{values[idx]:.3f} m/s² | d_F: " f"{f_vals[idx]:.2f}°, d_R: {r_vals[idx]:.2f}°")
     else:
-        print(f"  Delta = {target:.0f}° -> Nem található érvényes megoldás!")
+        print(f"  SWA = {target*15.0:.3f}° -> Nem található érvényes megoldás!")
 
 print("  Kompromisszumos megoldás: d_R megközelítőleg 0° " "(elsőkerék kormányzás dominancia adja a legkisebb oldalgyorsulást).")
 
 # ------------------------------------------------------------
-# 3. ESET: V = 90 km/h, delta = -1° és -5°
+# 3. ESET: V = 90 km/h, SWA = -1° és -5°
 # ------------------------------------------------------------
 
-print("\n3. ESET EREDMÉNYE (V = 90 km/h, Cél delta = -1° és -5°):")
-for target in [-1.0, -5.0]:
+print("\n3. ESET EREDMÉNYE (V = 90 km/h, Cél SWA = -1° és -5°):")
+for target in [-1.0/15.0, -5.0/15.0]:
     mask = get_target_mask(target, False) & np.isfinite(ay_dynamic_90)
 
     if np.any(mask):
@@ -331,22 +332,22 @@ for target in [-1.0, -5.0]:
         r_vals = np.degrees(delta_R_grid[mask])
 
         print(
-            f"  Delta = {target:.0f}° -> Min ay (sofőr): "
+            f"  SWA = {target*15.0:.3f}° -> Min ay (sofőr): "
             f"{values[idx]:.3f} m/s² | d_F: "
             f"{f_vals[idx]:.2f}°, d_R: {r_vals[idx]:.2f}°"
         )
     else:
-        print(f"  Delta = {target:.0f}° -> Nem található érvényes megoldás!" )
+        print(f"  SWA = {target*15.0:.3f}° -> Nem található érvényes megoldás!" )
 
 print("  Kompromisszumos megoldás: Azonos fázisú kormányzás ")
 print("  Ekkor omega_z = 0 rad/s (rákmozgás / sávváltás), így az ay " "oldalgyorsulás minimális (közel 0 m/s²).")
 
 # ------------------------------------------------------------
-# 4. ESET: V = 130 km/h, delta = -1°
+# 4. ESET: V = 130 km/h, SWA = -1°
 # ------------------------------------------------------------
-print("\n4. ESET EREDMÉNYE (V = 130 km/h, Cél delta = -1°):")
+print("\n4. ESET EREDMÉNYE (V = 130 km/h, Cél SWA = -1°):")
 
-mask_4 = get_target_mask(-1.0, False) & np.isfinite(ay_dynamic_130)
+mask_4 = get_target_mask(-1.0/15.0, False) & np.isfinite(ay_dynamic_130)
 if np.any(mask_4):
     values_4 = ay_dynamic_130[mask_4]
     idx_4 = np.argmin(values_4)
@@ -355,12 +356,12 @@ if np.any(mask_4):
     r_vals_4 = np.degrees(delta_R_grid[mask_4])
 
     print(
-        f"  Delta = -1° -> Min ay (sofőr): "
+        f"  SWA = {-1.0:.0f}° -> Min ay (sofőr): "
         f"{values_4[idx_4]:.3f} m/s² | d_F: "
         f"{f_vals_4[idx_4]:.2f}°, d_R: {r_vals_4[idx_4]:.2f}°"
     )
 else:
-    print("  Delta = -1° -> Nem található érvényes megoldás!")
+    print("  SWA = -1° -> Nem található érvényes megoldás!")
 
 # ============================================================
 # 17. 1. ÁBRA  10 km/h - R
@@ -379,18 +380,16 @@ ax1.plot_surface(
     ccount=100
 )
 
-mask = get_target_mask(-30.0, True) & np.isfinite(R_dynamic)
+mask = get_target_mask(-30.0/15.0, True) & np.isfinite(R_dynamic)
 ax1.plot(
     deg_F_grid[mask],
     deg_R_grid[mask],
     R_dynamic[mask],
     linewidth=3.5,
-    label="Cél delta = -30°"
+    label="Cél SWA = -30°, ($\delta$=-2°)"
 )
-
-ax1.set_title("1. dinamikus eset: R felület (V=10 km/h)")
-ax1.set_xlabel("delta_F [°]")
-ax1.set_ylabel("delta_R [°]")
+ax1.set_xlabel("$\delta_F [°]$")
+ax1.set_ylabel("$\delta_R [°]$")
 ax1.set_zlabel("R [m]")
 ax1.legend()
 plt.tight_layout()
@@ -410,20 +409,18 @@ ax2.plot_surface(
     ccount=100
 )
 
-for target in [-5.0, -10.0]:
+for target in [-5.0/15.0, -10.0/15.0]:
     mask = get_target_mask(target,True )
     ax2.plot(
         deg_F_grid[mask],
         deg_R_grid[mask],
         ay_dynamic_50[mask],
         linewidth=3.5,
-        label=f"delta = {target:.0f}°"
+        label=f"SWA = {target*15.0:.0f}° ($\delta$={target:.3f}°)"
     )
-
-ax2.set_title("2. dinamikus eset: ay_sofőr felület (V=50 km/h)")
-ax2.set_xlabel("delta_F [°]")
-ax2.set_ylabel("delta_R [°]")
-ax2.set_zlabel("max |ay_sofőr| [m/s²]")
+ax2.set_xlabel("$\delta_F [°]$")
+ax2.set_ylabel("$\delta_R [°]$")
+ax2.set_zlabel("max |$a_{y_{sofőr}}$| [m/s²]")
 ax2.legend()
 plt.tight_layout()
 
@@ -442,14 +439,12 @@ ax3.plot_surface(
     ccount=100
 )
 
-for target in [-1.0, -5.0]:
+for target in [-1.0/15.0, -5.0/15.0]:
     mask = get_target_mask(target, False)
-    ax3.plot(deg_F_grid[mask],deg_R_grid[mask],ay_dynamic_90[mask],linewidth=3.5,label=f"delta = {target:.0f}°" )
-
-ax3.set_title("3. dinamikus eset: ay_sofőr felület (V=90 km/h)")
-ax3.set_xlabel("delta_F [°]")
-ax3.set_ylabel("delta_R [°]")
-ax3.set_zlabel("max |ay_sofőr| [m/s²]")
+    ax3.plot(deg_F_grid[mask],deg_R_grid[mask],ay_dynamic_90[mask],linewidth=3.5,label=f"SWA = {target*15.0:.0f}° ($\delta$={target:.3f}°)" )
+ax3.set_xlabel("$\delta_F [°]$")
+ax3.set_ylabel("$\delta_R [°]$")
+ax3.set_zlabel("max |$a_{y_{sofőr}}$| [m/s²]")
 ax3.legend()
 plt.tight_layout()
 
@@ -468,19 +463,17 @@ ax4.plot_surface(
     ccount=100
 )
 
-mask = get_target_mask(-1.0,False)
+mask = get_target_mask(-1.0/15.0, False)
 ax4.plot(
     deg_F_grid[mask],
     deg_R_grid[mask],
     ay_dynamic_130[mask],
     linewidth=3.5,
-    label="delta = -1°"
+    label=f"SWA = {(-1.0/15.0)*15.0:.0f}° ($\delta$={-1.0/15.0:.3f}°)"
 )
-
-ax4.set_title("4. dinamikus eset: ay_sofőr felület (V=130 km/h)")
-ax4.set_xlabel("delta_F [°]")
-ax4.set_ylabel("delta_R [°]")
-ax4.set_zlabel("max |ay_sofőr| [m/s²]")
+ax4.set_xlabel("$\delta_F [°]$")
+ax4.set_ylabel("$\delta_R [°]$")
+ax4.set_zlabel("max |$a_{y_{sofőr}}$| [m/s²]")
 ax4.legend()
 plt.tight_layout()
 plt.show()
