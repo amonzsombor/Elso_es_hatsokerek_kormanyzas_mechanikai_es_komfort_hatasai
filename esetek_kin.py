@@ -225,10 +225,10 @@ if __name__ == '__main__':
 
   # Kizárt tartomány az első grafikonon
   kizart_tartomany = (
-      (deg_F_grid >= -10.0)
+      (deg_F_grid >= -5)
       & (deg_F_grid <= 0.0)
       & (deg_R_grid >= 0.0)
-      & (deg_R_grid <= 10.0)
+      & (deg_R_grid <= 5)
   )
 
   Z1[kizart_tartomany] = np.nan
