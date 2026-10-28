@@ -1,4 +1,4 @@
-﻿#nlsn
+﻿#Bickli szimuláció 
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
@@ -106,7 +106,7 @@ def lagrange_update_full(q, q_dot, delta_f, delta_r, v, mu_f=1.0, mu_r=1.0):
     v_f_eff = v * mu_f
     v_r_eff = v * mu_r
 
-    # Euler integrálás
+    # Integrálás
     theta_dot_new = (v_f_eff / L) * np.tan(delta_f) - (v_r_eff / L) * np.tan(delta_r)
     x_dot_new = v * np.cos(theta)
     y_dot_new = v * np.sin(theta)
