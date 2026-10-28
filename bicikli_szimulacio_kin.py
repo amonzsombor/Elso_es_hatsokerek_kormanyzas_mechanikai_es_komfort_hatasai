@@ -1,10 +1,11 @@
+#Hőtérképes modell vizsgálat
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import tkinter as tk
 
-# Paraméterek (SI mértékegységekben: méter, másodperc)
+# Paraméterek 
 L = 3.0  # body-length [m]
 w = 1.8  # body-width [m]
 a = 1.2  # [m]
@@ -18,9 +19,9 @@ Y_driver = w / 4.0  # 0.45 m
 # Zárt alakú kinematikai modell (szánkó/korcsolya kényszerek, előírt V sebesség)
 def kinematika(V, delta_f, delta_r):
     delta = np.arctan((b*np.tan(delta_f) + a*np.tan(delta_r)) / (a + b))  # eredő kormányszög
-    u = V * np.cos(delta)                                                 # hosszirányú sebesség
-    v = V * np.sin(delta)                                                 # keresztirányú sebesség
-    psi_dot = u * (np.tan(delta_f) - np.tan(delta_r)) / (a + b)           # legyezési szögsebesség
+    u = V * np.cos(delta)                                               # hosszirányú sebesség
+    v = V * np.sin(delta)                                               # keresztirányú sebesség
+    psi_dot = u * (np.tan(delta_f) - np.tan(delta_r)) / (a + b)         # legyezési szögsebesség
     return delta, u, v, psi_dot
 
 
@@ -34,7 +35,6 @@ def mozgasegyenlet(q, V, delta_f, delta_r):
 
 
 # Sebességpólus a lokális rendszerben: a kerekek sebességére merőleges egyenesek metszéspontja
-# (tan(delta_f) = tan(delta_r) esetén párhuzamosak, a pólus a végtelenben van: transzláció)
 def polus(delta_f, delta_r):
     diff = np.tan(delta_f) - np.tan(delta_r)
     if np.abs(diff) < 1e-12:
@@ -67,11 +67,11 @@ if __name__ == "__main__":
     slider_V.set(10.0)
     slider_V.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
-    slider_df = tk.Scale(control_frame, from_=-45, to=45, orient=tk.HORIZONTAL, label="delta_f (fok)", resolution=0.5, command=lambda x: update_plot())
+    slider_df = tk.Scale(control_frame, from_=-45, to=45, orient=tk.HORIZONTAL, label="δ_f (fok)", resolution=0.5, command=lambda x: update_plot())
     slider_df.set(5.0)
     slider_df.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
-    slider_dr = tk.Scale(control_frame, from_=-45, to=45, orient=tk.HORIZONTAL, label="delta_r (fok)", resolution=0.5, command=lambda x: update_plot())
+    slider_dr = tk.Scale(control_frame, from_=-45, to=45, orient=tk.HORIZONTAL, label="δ_r (fok)", resolution=0.5, command=lambda x: update_plot())
     slider_dr.set(0.0)
     slider_dr.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
@@ -105,10 +105,13 @@ if __name__ == "__main__":
 
     # Frissítési függvény
     def update_plot():
-        # Slider értékek lekérése
+        # Slider értékek lekérése helyes változónevekkel
         V_new = slider_V.get()
-        delta_f = np.radians(slider_df.get())
-        delta_r = np.radians(slider_dr.get())
+        df_deg = slider_df.get()
+        dr_deg = slider_dr.get()
+        
+        delta_f = np.radians(df_deg)
+        delta_r = np.radians(dr_deg)
 
         # Modell: eredő kormányszög, sebességkomponensek, szögsebesség, pólus
         delta, u, v, psi_dot = kinematika(V_new, delta_f, delta_r)
@@ -122,8 +125,8 @@ if __name__ == "__main__":
         im.set_data(a_ossz)
         im.set_clim(vmin=np.min(a_ossz), vmax=max(np.max(a_ossz), np.min(a_ossz) + 1e-6))
 
-        ax.set_title(f"delta = {np.degrees(delta):.2f}°, u = {u:.2f} m/s, v = {v:.2f} m/s, "
-                     f"psi_dot = {psi_dot:.3f} rad/s\n"
+        ax.set_title(f"$\delta$ = {np.degrees(delta)/15:.2f}°, u = {u:.2f} m/s, v = {v:.2f} m/s, "
+                     f"$\dot{{\psi}}$ = {psi_dot:.3f} rad/s\n"
                      f"sofőr gyorsulása = {a_driver:.2f} m/s², pólus: "
                      + (f"({x_P:.2f}, {y_P:.2f}) m" if np.isfinite(x_P) else "végtelen (transzláció)"),
                      fontsize=9)
