@@ -398,7 +398,146 @@ if __name__ == '__main__':
     )
 
   # ----------------------------------------------------
-  # ÖSSZEHASONLÍTÓ GRAFIKON KIRAJZOLÁSA (KÜLÖN 3D ABLAKOKBAN)
+  # ÖSSZEHASONLÍTÓ GRAFIKON KIRAJZOLÁSA 
+  # ----------------------------------------------------
+  deg_F_grid = np.degrees(meshgrid_F)
+  deg_R_grid = np.degrees(meshgrid_R)
+
+
+  # 2. Grafikon: ay felület (50 km/h)
+  u2 = 50 / 3.6
+  d_v2, om2, v2, asx2, asy2, xP2, yP2, R2 = kinematika(
+      u2, meshgrid_F, meshgrid_R, a, b
+  )
+  _, ay_d2, _ = gyorsulas_sofor(asx2, asy2, om2, X_driver, Y_driver)
+  Z2 = np.abs(ay_d2)
+  Z2[(meshgrid_R < 0) | (xP2 > 0)] = np.nan
+
+  fig2 = plt.figure(figsize=(9, 7))
+  ax2 = fig2.add_subplot(111, projection='3d')
+  surf2 = ax2.plot_surface(
+      deg_F_grid,
+      deg_R_grid,
+      Z2,
+      cmap='plasma',
+      alpha=0.75,
+      rcount=50,
+      ccount=50,
+  )
+  if -5/15 in res2:
+    ax2.plot(
+        res2[-5/15]['d_F'],
+        res2[-5/15]['d_R'],
+        res2[-5/15]['ay'],
+        'c-',
+        linewidth=3.5,
+        label='SWA = -5° ($\delta$=-0,33°)',
+    )
+  if -10/15 in res2:
+    ax2.plot(
+        res2[-10/15]['d_F'],
+        res2[-10/15]['d_R'],
+        res2[-10/15]['ay'],
+        'g-',
+        linewidth=3.5,
+        label='SWA = -10° ($\delta$=-0,67°)',
+    )
+    ax2.set_xlabel('$\delta_F [°]$', labelpad=8)
+  ax2.set_ylabel('$\delta_R [°]$', labelpad=8)
+  ax2.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
+  ax2.legend()
+  ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
+  ax2.set_ylim(-10, 10)  # delta_R: -10° és 20° között
+  plt.tight_layout()
+
+  # 3. Grafikon: ay felület (90 km/h)
+  u3 = 90 / 3.6
+  d_v3, om3, v3, asx3, asy3, xP3, yP3, R3 = kinematika(
+      u3, meshgrid_F, meshgrid_R, a, b
+  )
+  _, ay_d3, _ = gyorsulas_sofor(asx3, asy3, om3, X_driver, Y_driver)
+  Z3 = np.abs(ay_d3)
+  Z3[xP3 > 0] = np.nan
+
+  fig3 = plt.figure(figsize=(9, 7))
+  ax3 = fig3.add_subplot(111, projection='3d')
+  surf3 = ax3.plot_surface(
+      deg_F_grid,
+      deg_R_grid,
+      Z3,
+      cmap='magma',
+      alpha=0.75,
+      rcount=50,
+      ccount=50,
+  )
+  if -1/15 in res3:
+    ax3.plot(
+        res3[-1/15]['d_F'],
+        res3[-1/15]['d_R'],
+        res3[-1/15]['ay'],
+        'c-',
+        linewidth=3.5,
+        label='SWA = -1° ($\delta$=-0,067°)',
+    )
+  if -5/15 in res3:
+    ax3.plot(
+        res3[-5/15]['d_F'],
+        res3[-5/15]['d_R'],
+        res3[-5/15]['ay'],
+        'g-',
+        linewidth=3.5,
+        label='SWA = -5° ($\delta$=-0,33°)',
+    )
+  ax3.set_xlabel('$\delta_F [°]$', labelpad=8)
+  ax3.set_ylabel('$\delta_R [°]$', labelpad=8)
+  ax3.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
+  ax3.legend()
+  ax3.set_xlim(-20, 0)   # delta_F: -20° és 0° között
+  ax3.set_ylim(-20, 10)  # delta_R: -10° és 20° között
+  plt.tight_layout()
+
+  # 4. Grafikon: ay felület (130 km/h)
+  u4 = 130 / 3.6
+  d_v4, om4, v4, asx4, asy4, xP4, yP4, R4 = kinematika(
+      u4, meshgrid_F, meshgrid_R, a, b
+  )
+  _, ay_d4, _ = gyorsulas_sofor(asx4, asy4, om4, X_driver, Y_driver)
+  Z4 = np.abs(ay_d4)
+  Z4[xP4 > 0] = np.nan
+
+  fig4 = plt.figure(figsize=(9, 7))
+  ax4 = fig4.add_subplot(111, projection='3d')
+  surf4 = ax4.plot_surface(
+      deg_F_grid,
+      deg_R_grid,
+      Z4,
+      cmap='magma',
+      alpha=0.75,
+      rcount=50,
+      ccount=50,
+  )
+  if -1/15 in res4:
+    ax4.plot(
+        res4[-1/15]['d_F'],
+        res4[-1/15]['d_R'],
+        res4[-1/15]['ay'],
+        'm-',
+        linewidth=3.5,
+        label='SWA = -1° ($\delta$=-0,067°)',
+    )
+  ax4.set_xlabel('$\delta_F [°]$', labelpad=8)
+  ax4.set_ylabel('$\delta_R [°]$', labelpad=8)
+  ax4.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
+  ax4.legend()
+  ax4.set_xlim(-20, 0)   # delta_F: -20° és 0° között
+  ax4.set_ylim(-20, 10)  # delta_R: -20° és 10° között
+  plt.tight_layout()
+
+  plt.show()
+
+
+  # ----------------------------------------------------
+  # ÖSSZEHASONLÍTÓ GRAFIKON KIRAJZOLÁSA KOMFORTTAL
   # ----------------------------------------------------
   deg_F_grid = np.degrees(meshgrid_F)
   deg_R_grid = np.degrees(meshgrid_R)
@@ -423,8 +562,8 @@ if __name__ == '__main__':
     np.minimum(R1, r_plot_max),
     cmap="viridis_r",
     alpha=0.75,
-    rcount=100,
-    ccount=100,
+    rcount=50,
+    ccount=50,
     vmin=0,
     vmax=r_plot_max,
   )
@@ -472,8 +611,8 @@ if __name__ == '__main__':
       Z2,
       cmap='plasma',
       alpha=0.75,
-      rcount=100,
-      ccount=100,
+      rcount=50,
+      ccount=50,
   )
   signed_R, side_slip = radius_and_delta(meshgrid_F, meshgrid_R, a, b)
   comfort_handles2 = overlay_comfort_surfaces(
@@ -524,8 +663,8 @@ if __name__ == '__main__':
       Z3,
       cmap='magma',
       alpha=0.75,
-      rcount=100,
-      ccount=100,
+      rcount=50,
+      ccount=50,
   )
   comfort_handles3 = overlay_comfort_surfaces(
       ax3, Z3, 90, signed_R, side_slip
@@ -575,8 +714,8 @@ if __name__ == '__main__':
       Z4,
       cmap='magma',
       alpha=0.75,
-      rcount=100,
-      ccount=100,
+      rcount=50,
+      ccount=50,
   )
   comfort_handles4 = overlay_comfort_surfaces(
       ax4, Z4, 130, signed_R, side_slip
@@ -602,86 +741,101 @@ if __name__ == '__main__':
 
   plt.show()
 
-  # ----------------------------------------------------
-  # PLUSZ 1. GRAFIKON: delta_F / delta_R arány - sofőr oldalgyorsulás
-  # ----------------------------------------------------
-  fig5 = plt.figure(figsize=(9, 7))
-  ax5 = fig5.add_subplot(111)
 
-  esetek_1 = [
-      (10, -30/15, res1),
-      (50, -5/15, res2),
-      (50, -10/15, res2),
-      (90, -1/15, res3),
-      (90, -5/15, res3),
-      (130, -1/15, res4),
-  ]
+# ----------------------------------------------------
+# PLUSZ 1. GRAFIKONOK: delta_F / delta_R arány - sofőr oldalgyorsulás
+# Külön diagram sebességenként
+# ----------------------------------------------------
 
-  for V_kmh, cel_d, eredmenyek in esetek_1:
-    if cel_d not in eredmenyek:
-      continue
+esetek = [
+    (10, -30/15, res1),
+    (50, -5/15, res2),
+    (50, -10/15, res2),
+    (90, -1/15, res3),
+    (90, -5/15, res3),
+    (130, -1/15, res4),
+]
 
-    ratio, ay, _ = ratio_grafikon_adatok(
-        V_kmh, cel_d, csak_ellenfazis=V_kmh in (10, 50)
+for V_kmh in (10, 50, 90, 130):
+    fig5 = plt.figure(figsize=(9, 7))
+    ax5 = fig5.add_subplot(111)
+
+    for V, cel_d, eredmenyek in esetek:
+        if V != V_kmh:
+            continue
+
+        if cel_d not in eredmenyek:
+            continue
+
+        ratio, ay, _ = ratio_grafikon_adatok(
+            V, cel_d, csak_ellenfazis=V in (10, 50)
+        )
+
+        if not np.isfinite(ay).any():
+            continue
+
+        ax5.plot(
+            ratio,
+            ay,
+            linewidth=2.0,
+            label=f'SWA = {cel_d * 15:.0f}°',
+        )
+
+    ax5.set_xlim(-5.0, 5.0)
+    ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
+    ax5.set_ylabel(r'$a_{y,\mathrm{sofőr}}$ [m/s²]')
+    ax5.set_title(
+        f'Kormányzási arány és a sofőr oldalgyorsulása ({V_kmh} km/h)'
     )
-    if not np.isfinite(ay).any():
-      continue
+    ax5.grid(True)
+    ax5.legend()
+    ax5.set_xlabel_limts(-5.0, 5.0)
+    ax5.set_ylabel_limts(0.0, None)
+    plt.tight_layout()
 
-    ax5.plot(
-        ratio,
-        ay,
-        linewidth=2.0,
-        label=f'{V_kmh} km/h, SWA = {cel_d * 15:.0f}°',
+
+# ----------------------------------------------------
+# PLUSZ 2. GRAFIKONOK: delta_F / delta_R arány - kanyarodási sugár
+# R <= 15 m feltétellel
+# Külön diagram sebességenként
+# ----------------------------------------------------
+
+for V_kmh in (10, 50, 90, 130):
+    fig6 = plt.figure(figsize=(9, 7))
+    ax6 = fig6.add_subplot(111)
+
+    for V, cel_d, eredmenyek in esetek:
+        if V != V_kmh:
+            continue
+
+        if cel_d not in eredmenyek:
+            continue
+
+        ratio, _, R_vals = ratio_grafikon_adatok(
+            V, cel_d, csak_ellenfazis=V in (10, 50)
+        )
+
+        R_vals = np.where(R_vals <= 15.0, R_vals, np.nan)
+
+        if not np.isfinite(R_vals).any():
+            continue
+
+        ax6.plot(
+            ratio,
+            R_vals,
+            linewidth=2.0,
+            label=f'SWA = {cel_d * 15:.0f}°',
+        )
+
+    ax6.set_xlim(-5.0, 5.0)
+    ax6.set_ylim(bottom=0.0, top=15.0)
+    ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
+    ax6.set_ylabel(r'$R$ [m]')
+    ax6.set_title(
+        f'Kormányzási arány és a kanyarodási sugár ({V_kmh} km/h)'
     )
+    ax6.grid(True)
+    ax6.legend()
+    plt.tight_layout()
 
-  ax5.set_xlim(-5.0, 5.0)
-  ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
-  ax5.set_ylabel(r'a_{y,\mathrm{sofőr}} [m/s²]')
-  ax5.set_title('Kormányzási arány és a sofőr oldalgyorsulása')
-  ax5.grid(True)
-  ax5.legend()
-  plt.tight_layout()
-
-  # ----------------------------------------------------
-  # PLUSZ 2. GRAFIKON: delta_F / delta_R arány - kanyarodási sugár R <= 15 m feltétellel
-  # ----------------------------------------------------
-  fig6 = plt.figure(figsize=(9, 7))
-  ax6 = fig6.add_subplot(111)
-
-  esetek_2 = [
-      (10, -30/15, res1),
-      (50, -5/15, res2),
-      (50, -10/15, res2),
-      (90, -1/15, res3),
-      (90, -5/15, res3),
-      (130, -1/15, res4),
-  ]
-
-  for V_kmh, cel_d, eredmenyek in esetek_2:
-    if cel_d not in eredmenyek:
-      continue
-
-    ratio, _, R_vals = ratio_grafikon_adatok(
-        V_kmh, cel_d, csak_ellenfazis=V_kmh in (10, 50)
-    )
-    R_vals = np.where(R_vals <= 15.0, R_vals, np.nan)
-    if not np.isfinite(R_vals).any():
-      continue
-
-    ax6.plot(
-        ratio,
-        R_vals,
-        linewidth=2.0,
-        label=f'{V_kmh} km/h, SWA = {cel_d * 15:.0f}°',
-    )
-
-  ax6.set_xlim(-5.0, 5.0)
-  ax6.set_ylim(bottom=0.0, top=15.0)
-  ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
-  ax6.set_ylabel(r'$R$ [m]')
-  ax6.set_title('Kormányzási arány és a kanyarodási sugár')
-  ax6.grid(True)
-  ax6.legend()
-  plt.tight_layout()
-
-  plt.show()
+plt.show()
