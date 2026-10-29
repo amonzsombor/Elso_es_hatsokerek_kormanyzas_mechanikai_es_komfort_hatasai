@@ -796,9 +796,6 @@ for V_kmh in (10, 50, 90, 130):
     ax5.set_xlim(-5.0, 5.0)
     ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
     ax5.set_ylabel(r'$a_{y,\mathrm{sofőr}}$ [m/s²]')
-    ax5.set_title(
-        f'Kormányzási arány és a sofőr oldalgyorsulása ({V_kmh} km/h)'
-    )
     ax5.grid(True)
     ax5.legend()
     plt.tight_layout()
@@ -841,9 +838,6 @@ for V_kmh in (10, 50, 90, 130):
     ax6.set_ylim(bottom=0.0, top=15.0)
     ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
     ax6.set_ylabel(r'$R$ [m]')
-    ax6.set_title(
-        f'Kormányzási arány és a kanyarodási sugár ({V_kmh} km/h)'
-    )
     ax6.grid(True)
     ax6.legend()
     plt.tight_layout()
