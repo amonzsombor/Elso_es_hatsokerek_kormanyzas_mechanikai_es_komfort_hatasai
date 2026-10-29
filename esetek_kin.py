@@ -119,15 +119,15 @@ def ratio_grafikon_adatok(V_kmh, cel_d, csak_ellenfazis):
 
 def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
   models = (
-      ("Comfort a* (no NDRA)", an_optimal_noNDRA, "cyan"),
-      ("Comfort a* (NDRA)", an_optimal_NDRA, "orange"),
+      ("$a_{komfort}$ (nem NDRA)", an_optimal_noNDRA, "cyan"),
+      ("$a_{komfort}$ (NDRA)", an_optimal_NDRA, "orange"),
   )
   x_grid = np.degrees(meshgrid_F)
   y_grid = np.degrees(meshgrid_R)
   x_axis = x_grid[0]
   y_axis = y_grid[:, 0]
   handles = [
-      Patch(facecolor="gray", alpha=0.6, label="Calculated |a_y,driver|")
+      Patch(facecolor="gray", alpha=0.6, label="Számolt |$a_{y,\mathrm{driver}}$|")
   ]
 
   if x_axis[0] > x_axis[-1]:
@@ -210,7 +210,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
               color=color,
               marker="o",
               markeredgecolor="black",
-              label=f"{label} intersection; min = {minimum[0]:.2f} m/s²",
+              label=f"{label} metszés; min = {minimum[0]:.2f} m/s²",
           )
       )
     else:
@@ -220,7 +220,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
               [0],
               color=color,
               linestyle="--",
-              label=f"{label}: no intersection",
+              label=f"{label}: nincs metszés",
           )
       )
 
@@ -444,7 +444,7 @@ if __name__ == '__main__':
     )
     ax2.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax2.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax2.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
+  ax2.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
   ax2.legend()
   ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax2.set_ylim(-10, 10)  # delta_R: -10° és 20° között
@@ -490,7 +490,7 @@ if __name__ == '__main__':
     )
   ax3.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax3.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax3.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
+  ax3.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
   ax3.legend()
   ax3.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax3.set_ylim(-20, 10)  # delta_R: -10° és 20° között
@@ -527,7 +527,7 @@ if __name__ == '__main__':
     )
   ax4.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax4.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax4.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
+  ax4.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
   ax4.legend()
   ax4.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax4.set_ylim(-20, 10)  # delta_R: -20° és 10° között
@@ -641,9 +641,13 @@ if __name__ == '__main__':
   ax2.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
   handles, labels = ax2.get_legend_handles_labels()
   ax2.legend(
-      handles + comfort_handles2,
-      labels + [handle.get_label() for handle in comfort_handles2],
-  )
+    handles + comfort_handles2,
+    labels + [handle.get_label() for handle in comfort_handles2],     loc='upper left',
+    bbox_to_anchor=(1.05, 1.0),
+    fontsize=8
+)
+  ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
+  ax2.set_ylim(-20, 10)  # delta_R: -20° és 10° között
   plt.tight_layout()
 
   # 3. Grafikon: ay felület (90 km/h)
@@ -693,8 +697,12 @@ if __name__ == '__main__':
   handles, labels = ax3.get_legend_handles_labels()
   ax3.legend(
       handles + comfort_handles3,
-      labels + [handle.get_label() for handle in comfort_handles3],
-  )
+      labels + [handle.get_label() for handle in comfort_handles3],     loc='upper left',
+      bbox_to_anchor=(1.05, 1.0),
+      fontsize=8
+)
+  ax3.set_xlim(-20, 0)
+  ax3.set_ylim(-20, 10)
   plt.tight_layout()
 
   # 4. Grafikon: ay felület (130 km/h)
@@ -735,8 +743,12 @@ if __name__ == '__main__':
   handles, labels = ax4.get_legend_handles_labels()
   ax4.legend(
       handles + comfort_handles4,
-      labels + [handle.get_label() for handle in comfort_handles4],
-  )
+      labels + [handle.get_label() for handle in comfort_handles4],     loc='upper left',
+      bbox_to_anchor=(1.05, 1.0),
+      fontsize=8
+)
+  ax4.set_xlim(-20, 0)
+  ax4.set_ylim(-20, 10)
   plt.tight_layout()
 
   plt.show()
@@ -789,8 +801,6 @@ for V_kmh in (10, 50, 90, 130):
     )
     ax5.grid(True)
     ax5.legend()
-    ax5.set_xlabel_limts(-5.0, 5.0)
-    ax5.set_ylabel_limts(0.0, None)
     plt.tight_layout()
 
 
@@ -827,7 +837,7 @@ for V_kmh in (10, 50, 90, 130):
             label=f'SWA = {cel_d * 15:.0f}°',
         )
 
-    ax6.set_xlim(-5.0, 5.0)
+    ax6.set_xlim(-1.5, 0.0)
     ax6.set_ylim(bottom=0.0, top=15.0)
     ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
     ax6.set_ylabel(r'$R$ [m]')
