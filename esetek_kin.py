@@ -1,6 +1,11 @@
 # Kinematikus bicikli modell összkerék kormányzásra
 import matplotlib.pyplot as plt
 import numpy as np
+from contourpy import contour_generator
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+
+from lateral_comfort_functions import an_optimal_NDRA, an_optimal_noNDRA, radius_and_delta
 
 # ==========================================
 # Geometriai paraméterek
@@ -31,23 +36,32 @@ def kinematika(u, delta_F, delta_R, a, b):
 
   # Tényleges jármű kormányszög (SWA)
   delta_veh = np.arctan2(v, u) 
-  SWA = delta_veh*15
-
-
   # Súlyponti gyorsulások stacioner kanyarodásnál
   a_sx = -v * omega_z
   a_sy = u * omega_z
 
   # Sebességpólus (ICR) koordinátái a súlyponthoz képest
   denom = tan_F - tan_R
-  # Nullával való osztást tiszta egyenes haladásnál kerülése
-  denom_safe = np.where(np.abs(denom) < 1e-6, 1e-6, denom)
-
-  x_P = -(a * tan_R + b * tan_F) / denom_safe
-  y_P = (a + b) / denom_safe
+  x_P = np.divide(
+      -(a * tan_R + b * tan_F),
+      denom,
+      out=np.full_like(denom, np.nan, dtype=float),
+      where=denom != 0,
+  )
+  y_P = np.divide(
+      a + b,
+      denom,
+      out=np.full_like(denom, np.nan, dtype=float),
+      where=denom != 0,
+  )
 
   # Kanyarodási sugár a súlyponthoz képest
-  R = np.sqrt(x_P**2 + y_P**2)
+  R = np.divide(
+      np.hypot(a * tan_R + b * tan_F, a + b),
+      np.abs(denom),
+      out=np.full_like(denom, np.inf, dtype=float),
+      where=denom != 0,
+  )
 
   return delta_veh, omega_z, v, a_sx, a_sy, x_P, y_P, R
 
@@ -60,6 +74,159 @@ def gyorsulas_sofor(a_sx, a_sy, omega_z, X_d, Y_d):
   return ax_driver, ay_driver, a_total_driver
 
 
+def ratio_grafikon_adatok(V_kmh, cel_d, csak_ellenfazis):
+  """Sűrű görbeadatokat számít a cél-delta és a kormányzási arány ábrázolásához."""
+  d_R_deg = np.linspace(-25.0, 25.0, 20001)
+  d_R = np.radians(d_R_deg)
+  tan_F = (
+      (a + b) * np.tan(np.radians(cel_d)) - a * np.tan(d_R)
+  ) / b
+  d_F = np.arctan(tan_F)
+  d_F_deg = np.degrees(d_F)
+
+  _, omega_z, _, a_sx, a_sy, x_P, _, R = kinematika(
+      V_kmh / 3.6, d_F, d_R, a, b
+  )
+  _, ay_driver, _ = gyorsulas_sofor(
+      a_sx, a_sy, omega_z, X_driver, Y_driver
+  )
+  ratio = np.divide(
+      d_F_deg,
+      d_R_deg,
+      out=np.full_like(d_F_deg, np.nan),
+      where=np.abs(d_R_deg) > 1e-12,
+  )
+
+  valid = (
+      (d_F_deg >= np.min(delta_F_deg))
+      & (d_F_deg <= np.max(delta_F_deg))
+      & (x_P <= 0.0)
+      & np.isfinite(ratio)
+      & np.isfinite(ay_driver)
+      & np.isfinite(R)
+      & (ratio >= -5.0)
+      & (ratio <= 5.0)
+  )
+  if csak_ellenfazis:
+    valid &= d_R_deg >= 0.0
+
+  return (
+      np.where(valid, ratio, np.nan),
+      np.where(valid, np.abs(ay_driver), np.nan),
+      np.where(valid, R, np.nan),
+  )
+
+
+def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
+  models = (
+      ("Comfort a* (no NDRA)", an_optimal_noNDRA, "cyan"),
+      ("Comfort a* (NDRA)", an_optimal_NDRA, "orange"),
+  )
+  x_grid = np.degrees(meshgrid_F)
+  y_grid = np.degrees(meshgrid_R)
+  x_axis = x_grid[0]
+  y_axis = y_grid[:, 0]
+  handles = [
+      Patch(facecolor="gray", alpha=0.6, label="Calculated |a_y,driver|")
+  ]
+
+  if x_axis[0] > x_axis[-1]:
+    x_axis = x_axis[::-1]
+    calculated_grid = calculated[:, ::-1]
+    x_reversed = True
+  else:
+    calculated_grid = calculated
+    x_reversed = False
+
+  for label, model, color in models:
+    comfort_surface = model(V_kmh / 3.6, signed_R, side_slip).a_opt
+    valid = np.isfinite(calculated) & np.isfinite(comfort_surface)
+    ax.plot_surface(
+        x_grid,
+        y_grid,
+        np.where(valid, comfort_surface, np.nan),
+        color=color,
+        alpha=0.3,
+        linewidth=0,
+    )
+    difference = calculated - comfort_surface
+    if x_reversed:
+      difference = difference[:, ::-1]
+    valid_grid = valid[:, ::-1] if x_reversed else valid
+    masked_difference = np.ma.masked_where(~valid_grid, difference)
+    segments = contour_generator(
+        x=x_axis,
+        y=y_axis,
+        z=masked_difference,
+        corner_mask=False,
+    ).lines(0.0)
+
+    intersection_points = []
+    for points in segments:
+      if len(points) < 2:
+        continue
+      ix = np.clip(np.searchsorted(x_axis, points[:, 0]) - 1, 0, len(x_axis) - 2)
+      iy = np.clip(np.searchsorted(y_axis, points[:, 1]) - 1, 0, len(y_axis) - 2)
+      tx = (points[:, 0] - x_axis[ix]) / (x_axis[ix + 1] - x_axis[ix])
+      ty = (points[:, 1] - y_axis[iy]) / (y_axis[iy + 1] - y_axis[iy])
+      z00 = calculated_grid[iy, ix]
+      z10 = calculated_grid[iy, ix + 1]
+      z01 = calculated_grid[iy + 1, ix]
+      z11 = calculated_grid[iy + 1, ix + 1]
+      z_values = (
+          (1 - ty) * ((1 - tx) * z00 + tx * z10)
+          + ty * ((1 - tx) * z01 + tx * z11)
+      )
+      ax.plot(points[:, 0], points[:, 1], z_values, color=color, linewidth=2.8)
+      finite_points = np.isfinite(z_values)
+      if finite_points.any():
+        intersection_points.append(
+            (points[finite_points], z_values[finite_points])
+        )
+
+    if intersection_points:
+      minimum = min(
+          (
+              (float(z), float(point[0]), float(point[1]))
+              for points, z_values in intersection_points
+              for point, z in zip(points, z_values)
+          ),
+          key=lambda point: point[0],
+      )
+      ax.scatter(
+          minimum[1],
+          minimum[2],
+          minimum[0],
+          color=color,
+          edgecolors="black",
+          linewidths=0.8,
+          s=75,
+          depthshade=False,
+      )
+      handles.append(
+          Line2D(
+              [0],
+              [0],
+              color=color,
+              marker="o",
+              markeredgecolor="black",
+              label=f"{label} intersection; min = {minimum[0]:.2f} m/s²",
+          )
+      )
+    else:
+      handles.append(
+          Line2D(
+              [0],
+              [0],
+              color=color,
+              linestyle="--",
+              label=f"{label}: no intersection",
+          )
+      )
+
+  return handles
+
+
 # ==========================================
 # Esetek vizsgálata
 # ==========================================
@@ -67,12 +234,15 @@ def gyorsulas_sofor(a_sx, a_sy, omega_z, X_d, Y_d):
 # Rács a kormányszögek vizsgálatához
 delta_F_deg = -np.linspace(0.1, 45.0, 500)
 delta_R_deg = np.linspace(-25.0, 25.0, 500)
+DELTA_TOLERANCE_DEG = 0.005
 meshgrid_F, meshgrid_R = np.meshgrid(
     np.radians(delta_F_deg), np.radians(delta_R_deg)
 )
 
 
-def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
+def vizsgal_eset(
+    V_kmh, cel_deltak_deg, csak_ellenfazis=True, delta_tolerance_deg=0.2
+):
   """Adott sebességre és cél kormányszögekre elvégzi az optimálási vizsgálatot."""
   V_ms = V_kmh / 3.6
   print(
@@ -103,10 +273,9 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
   eredmenyek = {}
 
   for cel_d in cel_deltak_deg:
-    cel_rad = np.radians(cel_d)
-
-    # Azok a szögek, ahol delta_veh közel van a célhoz (+- 0.2 fok)
-    delta_mask = valid_mask & (np.abs(np.degrees(delta_veh) - cel_d) < 0.2)
+    delta_mask = valid_mask & (
+        np.abs(np.degrees(delta_veh) - cel_d) < delta_tolerance_deg
+    )
 
     if not np.any(delta_mask):
       print(f"  -> Cél delta = {cel_d}°: Nem található érvényes megoldás!")
@@ -119,6 +288,7 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
     ay_vals = np.abs(ay_d[idx])
     R_vals = R[idx]
     xP_vals = x_P[idx]
+    delta_vals = np.degrees(delta_veh[idx])
 
     eredmenyek[cel_d] = {
         'd_F': f_vals,
@@ -126,6 +296,7 @@ def vizsgal_eset(V_kmh, cel_deltak_deg, csak_ellenfazis=True):
         'ay': ay_vals,
         'R': R_vals,
         'xP': xP_vals,
+        'delta': delta_vals,
         'a_sy': a_sy[idx],
     }
 
@@ -135,7 +306,12 @@ if __name__ == '__main__':
   # ----------------------------------------------------
   # 1. ESET: V = 10 km/h, SWA = -30 deg, minimális R keresése
   # ----------------------------------------------------
-  res1 = vizsgal_eset(V_kmh=10, cel_deltak_deg=[-30/15], csak_ellenfazis=True)
+  res1 = vizsgal_eset(
+      V_kmh=10,
+      cel_deltak_deg=[-30 / 15],
+      csak_ellenfazis=True,
+      delta_tolerance_deg=DELTA_TOLERANCE_DEG,
+  )
   if -30/15 in res1:
     data = res1[-30/15]
     min_R_idx = np.argmin(data['R'])
@@ -143,7 +319,21 @@ if __name__ == '__main__':
     print(f"  Minimális kanyarodási sugár (R_min): {data['R'][min_R_idx]:.3f} m")
     print(f"  Optimális d_F: {data['d_F'][min_R_idx]:.2f}°")
     print(f"  Optimális d_R: {data['d_R'][min_R_idx]:.2f}°")
+    delta_actual = data['delta'][min_R_idx]
+    print(
+        f"  Elért delta: {delta_actual:.3f}°"
+        f" (SWA = {delta_actual * 15:.2f}°; célhiba <"
+        f" {DELTA_TOLERANCE_DEG * 15:.3f}° SWA)"
+    )
     print(f"  Sebességpólus x_P pozíciója: {data['xP'][min_R_idx]:.3f} m" ' (súlypont mögött)')
+    delta_check = kinematika(
+        10 / 3.6, np.radians(-2.0), np.radians(-2.0), a, b
+    )[0]
+    print(
+        "  Azonos kormányzás ellenőrzése: d_F = d_R = -2.00°"
+        f" -> delta = {np.degrees(delta_check):.3f}°"
+        f" (SWA = {np.degrees(delta_check) * 15:.2f}°; R = ∞)"
+    )
 
   # ----------------------------------------------------
   # 2. ESET: V = 50 km/h, SWA = -5 deg és -10 deg, ay minimális
@@ -216,26 +406,11 @@ if __name__ == '__main__':
 
 # 1. Grafikon: Sugár R felület (10 km/h)
   u1 = 10 / 3.6
+  r_plot_max = 15.0
 
   d_v1, om1, v1, asx1, asy1, xP1, yP1, R1 = kinematika(
     u1, meshgrid_F, meshgrid_R, a, b
   )
-
-  Z1 = np.copy(R1)
-
-# Érvényes felülettartomány
-  valid_surface = (meshgrid_R >= 0) & (xP1 <= 0)
-
-# Kizárt tartomány az első grafikonon
-  kizart_tartomany = (
-    (deg_F_grid >= -5)
-    & (deg_F_grid <= 0.0)
-    & (deg_R_grid >= 0.0)
-    & (deg_R_grid <= 5)
-)
-
-# Felület maszkolása
-  Z1[~valid_surface | kizart_tartomany] = np.nan
 
 # Ábra létrehozása
   fig1 = plt.figure(figsize=(9, 7))
@@ -245,11 +420,13 @@ if __name__ == '__main__':
   surf1 = ax1.plot_surface(
     deg_F_grid,
     deg_R_grid,
-    Z1,
+    np.minimum(R1, r_plot_max),
     cmap="viridis_r",
     alpha=0.75,
     rcount=100,
     ccount=100,
+    vmin=0,
+    vmax=r_plot_max,
   )
 
 # Célértékhez tartozó piros vonal
@@ -260,36 +437,10 @@ if __name__ == '__main__':
     dR_line = np.asarray(res1[cel]["d_R"])
     R_line = np.asarray(res1[cel]["R"])
 
-    # A kinematika függvény radiánban várja a kormányszögeket
-    _, _, _, _, _, xP_line, _, _ = kinematika(
-        u1,
-        np.deg2rad(dF_line),
-        np.deg2rad(dR_line),
-        a,
-        b,
-    )
-
-    # A piros vonal érvényességi feltételei
-    valid_line = (
-        (dR_line >= 0)
-        & (xP_line <= 0)
-        & ~(
-            (dF_line >= -5)
-            & (dF_line <= 0.0)
-            & (dR_line >= 0.0)
-            & (dR_line <= 5)
-        )
-    )
-
-    # Érvénytelen pontok megszakítják a vonalat
-    dF_plot = np.where(valid_line, dF_line, np.nan)
-    dR_plot = np.where(valid_line, dR_line, np.nan)
-    R_plot = np.where(valid_line, R_line, np.nan)
-
     ax1.plot(
-        dF_plot,
-        dR_plot,
-        R_plot,
+        dF_line,
+        dR_line,
+        R_line,
         "r-",
         linewidth=3.5,
         label=r"Cél SWA = -30° ($\delta=-2^\circ$)",
@@ -298,6 +449,8 @@ if __name__ == '__main__':
   ax1.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax1.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax1.set_zlabel("R [m]", labelpad=8)
+  ax1.set_ylim(0, 25)
+  ax1.set_zlim(0, r_plot_max)
   ax1.legend()
 
   plt.tight_layout()
@@ -322,6 +475,10 @@ if __name__ == '__main__':
       rcount=100,
       ccount=100,
   )
+  signed_R, side_slip = radius_and_delta(meshgrid_F, meshgrid_R, a, b)
+  comfort_handles2 = overlay_comfort_surfaces(
+      ax2, Z2, 50, signed_R, side_slip
+  )
   if -5/15 in res2:
     ax2.plot(
         res2[-5/15]['d_F'],
@@ -342,8 +499,12 @@ if __name__ == '__main__':
     )
     ax2.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax2.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax2.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
-  ax2.legend()
+  ax2.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  handles, labels = ax2.get_legend_handles_labels()
+  ax2.legend(
+      handles + comfort_handles2,
+      labels + [handle.get_label() for handle in comfort_handles2],
+  )
   plt.tight_layout()
 
   # 3. Grafikon: ay felület (90 km/h)
@@ -366,6 +527,9 @@ if __name__ == '__main__':
       rcount=100,
       ccount=100,
   )
+  comfort_handles3 = overlay_comfort_surfaces(
+      ax3, Z3, 90, signed_R, side_slip
+  )
   if -1/15 in res3:
     ax3.plot(
         res3[-1/15]['d_F'],
@@ -386,8 +550,12 @@ if __name__ == '__main__':
     )
   ax3.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax3.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax3.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
-  ax3.legend()
+  ax3.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  handles, labels = ax3.get_legend_handles_labels()
+  ax3.legend(
+      handles + comfort_handles3,
+      labels + [handle.get_label() for handle in comfort_handles3],
+  )
   plt.tight_layout()
 
   # 4. Grafikon: ay felület (130 km/h)
@@ -410,6 +578,9 @@ if __name__ == '__main__':
       rcount=100,
       ccount=100,
   )
+  comfort_handles4 = overlay_comfort_surfaces(
+      ax4, Z4, 130, signed_R, side_slip
+  )
   if -1/15 in res4:
     ax4.plot(
         res4[-1/15]['d_F'],
@@ -421,8 +592,12 @@ if __name__ == '__main__':
     )
   ax4.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax4.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax4.set_zlabel('$a_{y_sofőr} [m/s²]$', labelpad=8)
-  ax4.legend()
+  ax4.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  handles, labels = ax4.get_legend_handles_labels()
+  ax4.legend(
+      handles + comfort_handles4,
+      labels + [handle.get_label() for handle in comfort_handles4],
+  )
   plt.tight_layout()
 
   plt.show()
@@ -446,37 +621,22 @@ if __name__ == '__main__':
     if cel_d not in eredmenyek:
       continue
 
-    data = eredmenyek[cel_d]
-    d_F = data['d_F']
-    d_R = data['d_R']
-    ay = data['ay']
-
-    # A 0°-hoz közeli hátsó kormányszögnél az arány
-    ratio = np.divide(
-        d_F,
-        d_R,
-        out=np.full_like(d_F, np.nan, dtype=float),
-        where=np.abs(d_R) > 1e-12,
+    ratio, ay, _ = ratio_grafikon_adatok(
+        V_kmh, cel_d, csak_ellenfazis=V_kmh in (10, 50)
     )
-
-    mask = np.isfinite(ratio) & np.isfinite(ay) & (ratio >= -5.0) & (ratio <= 5.0)
-    if not np.any(mask):
+    if not np.isfinite(ay).any():
       continue
 
-    x = ratio[mask]
-    y = ay[mask]
-    order = np.argsort(x)
-
     ax5.plot(
-        x[order],
-        y[order],
+        ratio,
+        ay,
         linewidth=2.0,
-        label=f'{V_kmh} km/h, cél delta = {cel_d}°',
+        label=f'{V_kmh} km/h, SWA = {cel_d * 15:.0f}°',
     )
 
   ax5.set_xlim(-5.0, 5.0)
   ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
-  ax5.set_ylabel(r'$a_{y,D}$ [m/s²]')
+  ax5.set_ylabel(r'a_{y,\mathrm{sofőr}} [m/s²]')
   ax5.set_title('Kormányzási arány és a sofőr oldalgyorsulása')
   ax5.grid(True)
   ax5.legend()
@@ -501,37 +661,18 @@ if __name__ == '__main__':
     if cel_d not in eredmenyek:
       continue
 
-    data = eredmenyek[cel_d]
-    d_F = data['d_F']
-    d_R = data['d_R']
-    R_vals = data['R']
-
-    ratio = np.divide(
-        d_F,
-        d_R,
-        out=np.full_like(d_F, np.nan, dtype=float),
-        where=np.abs(d_R) > 1e-12,
+    ratio, _, R_vals = ratio_grafikon_adatok(
+        V_kmh, cel_d, csak_ellenfazis=V_kmh in (10, 50)
     )
-
-    mask = (
-        np.isfinite(ratio)
-        & np.isfinite(R_vals)
-        & (ratio >= -5.0)
-        & (ratio <= 5.0)
-        & (R_vals <= 15.0)
-    )
-    if not np.any(mask):
+    R_vals = np.where(R_vals <= 15.0, R_vals, np.nan)
+    if not np.isfinite(R_vals).any():
       continue
 
-    x = ratio[mask]
-    y = R_vals[mask]
-    order = np.argsort(x)
-
     ax6.plot(
-        x[order],
-        y[order],
+        ratio,
+        R_vals,
         linewidth=2.0,
-        label=f'{V_kmh} km/h, cél delta = {cel_d}°',
+        label=f'{V_kmh} km/h, SWA = {cel_d * 15:.0f}°',
     )
 
   ax6.set_xlim(-5.0, 5.0)
