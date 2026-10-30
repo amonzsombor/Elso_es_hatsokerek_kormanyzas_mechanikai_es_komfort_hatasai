@@ -7,6 +7,23 @@ from matplotlib.patches import Patch
 
 from lateral_comfort_functions import an_optimal_NDRA, an_optimal_noNDRA, radius_and_delta
 
+import os
+
+mappa = r"C:\Users\User\Documents\egyetem\Szakdolgozat\képek"
+os.makedirs(mappa, exist_ok=True)
+
+import matplotlib as mpl
+
+# SVG-fájlok méretének csökkentése
+mpl.rcParams["path.simplify"] = True
+mpl.rcParams["path.simplify_threshold"] = 0.1
+
+# A szövegek maradjanak szerkeszthető szövegek az SVG-ben
+mpl.rcParams["svg.fonttype"] = "none"
+
+# SVG-fájlok metaadatainak beállítása
+mpl.rcParams["savefig.format"] = "svg"
+
 # ==========================================
 # Geometriai paraméterek
 # ==========================================
@@ -422,7 +439,7 @@ if __name__ == '__main__':
       cmap='plasma',
       alpha=0.75,
       rcount=50,
-      ccount=50,
+      ccount=50,    rasterized=True,
   )
   if -5/15 in res2:
     ax2.plot(
@@ -450,6 +467,9 @@ if __name__ == '__main__':
   ax2.set_ylim(-10, 10)  # delta_R: -10° és 20° között
   plt.tight_layout()
 
+  fig2.savefig(os.path.join(mappa, "Figure_2_kin.svg"),
+             format="svg", dpi=300, bbox_inches="tight")
+
   # 3. Grafikon: ay felület (90 km/h)
   u3 = 90 / 3.6
   d_v3, om3, v3, asx3, asy3, xP3, yP3, R3 = kinematika(
@@ -469,6 +489,7 @@ if __name__ == '__main__':
       alpha=0.75,
       rcount=50,
       ccount=50,
+      rasterized=True
   )
   if -1/15 in res3:
     ax3.plot(
@@ -495,6 +516,9 @@ if __name__ == '__main__':
   ax3.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax3.set_ylim(-20, 10)  # delta_R: -10° és 20° között
   plt.tight_layout()
+  fig3.savefig(os.path.join(mappa, "Figure_3_kin.svg"),
+             format="svg", dpi=300, bbox_inches="tight")
+
 
   # 4. Grafikon: ay felület (130 km/h)
   u4 = 130 / 3.6
@@ -515,6 +539,7 @@ if __name__ == '__main__':
       alpha=0.75,
       rcount=50,
       ccount=50,
+      rasterized=True
   )
   if -1/15 in res4:
     ax4.plot(
@@ -532,7 +557,8 @@ if __name__ == '__main__':
   ax4.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax4.set_ylim(-20, 10)  # delta_R: -20° és 10° között
   plt.tight_layout()
-
+  fig4.savefig(os.path.join(mappa, "Figure_4_kin.svg"),
+             format="svg", dpi=300, bbox_inches="tight")
   plt.show()
 
 
@@ -565,7 +591,7 @@ if __name__ == '__main__':
     rcount=50,
     ccount=50,
     vmin=0,
-    vmax=r_plot_max,
+    vmax=r_plot_max,    rasterized=True,
   )
 
 # Célértékhez tartozó piros vonal
@@ -591,7 +617,8 @@ if __name__ == '__main__':
   ax1.set_ylim(0, 25)
   ax1.set_zlim(0, r_plot_max)
   ax1.legend()
-
+  fig1.savefig(os.path.join(mappa, "Figure_1_kin.svg"),
+             format="svg", dpi=300, bbox_inches="tight")
   plt.tight_layout()
 
   # 2. Grafikon: ay felület (50 km/h)
@@ -613,6 +640,7 @@ if __name__ == '__main__':
       alpha=0.75,
       rcount=50,
       ccount=50,
+      rasterized=True
   )
   signed_R, side_slip = radius_and_delta(meshgrid_F, meshgrid_R, a, b)
   comfort_handles2 = overlay_comfort_surfaces(
@@ -649,6 +677,8 @@ if __name__ == '__main__':
   ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax2.set_ylim(-20, 10)  # delta_R: -20° és 10° között
   plt.tight_layout()
+  fig2.savefig(os.path.join(mappa, "Figure_2_kin_kom.svg"),
+             format="svg", dpi=300, bbox_inches="tight")
 
   # 3. Grafikon: ay felület (90 km/h)
   u3 = 90 / 3.6
@@ -669,6 +699,7 @@ if __name__ == '__main__':
       alpha=0.75,
       rcount=50,
       ccount=50,
+      rasterized=True
   )
   comfort_handles3 = overlay_comfort_surfaces(
       ax3, Z3, 90, signed_R, side_slip
@@ -704,6 +735,8 @@ if __name__ == '__main__':
   ax3.set_xlim(-20, 0)
   ax3.set_ylim(-20, 10)
   plt.tight_layout()
+  fig3.savefig(os.path.join(mappa, "Figure_3_kin_kom.svg"),
+             format="svg", dpi=300, bbox_inches="tight")
 
   # 4. Grafikon: ay felület (130 km/h)
   u4 = 130 / 3.6
@@ -724,6 +757,7 @@ if __name__ == '__main__':
       alpha=0.75,
       rcount=50,
       ccount=50,
+      rasterized=True
   )
   comfort_handles4 = overlay_comfort_surfaces(
       ax4, Z4, 130, signed_R, side_slip
@@ -750,7 +784,8 @@ if __name__ == '__main__':
   ax4.set_xlim(-20, 0)
   ax4.set_ylim(-20, 10)
   plt.tight_layout()
-
+  fig4.savefig(os.path.join(mappa, "Figure_4_kin_kom.svg"),
+             format="svg", dpi=300, bbox_inches="tight")
   plt.show()
 
 
@@ -768,7 +803,7 @@ esetek = [
     (130, -1/15, res4),
 ]
 
-for V_kmh in (10, 50, 90, 130):
+for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
     fig5 = plt.figure(figsize=(9, 7))
     ax5 = fig5.add_subplot(111)
 
@@ -792,7 +827,12 @@ for V_kmh in (10, 50, 90, 130):
             linewidth=2.0,
             label=f'SWA = {cel_d * 15:.0f}°',
         )
-
+    fig5.savefig(
+    os.path.join(mappa, f"Figure_{sorszam}_kin_a.svg"),
+    format="svg",
+    dpi=300,
+    bbox_inches="tight"
+    )
     ax5.set_xlim(-5.0, 5.0)
     ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
     ax5.set_ylabel(r'$a_{y,\mathrm{sofőr}}$ [m/s²]')
@@ -807,7 +847,7 @@ for V_kmh in (10, 50, 90, 130):
 # Külön diagram sebességenként
 # ----------------------------------------------------
 
-for V_kmh in (10, 50, 90, 130):
+for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
     fig6 = plt.figure(figsize=(9, 7))
     ax6 = fig6.add_subplot(111)
 
@@ -833,7 +873,12 @@ for V_kmh in (10, 50, 90, 130):
             linewidth=2.0,
             label=f'SWA = {cel_d * 15:.0f}°',
         )
-
+    fig6.savefig(
+    os.path.join(mappa, f"Figure_{sorszam}_kin_R.svg"),
+    format="svg",
+    dpi=300,
+    bbox_inches="tight"
+    )
     ax6.set_xlim(-1.5, 0.0)
     ax6.set_ylim(bottom=0.0, top=15.0)
     ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
