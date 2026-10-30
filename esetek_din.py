@@ -269,15 +269,15 @@ def calculate_target_curve(V_kmh, target_delta, only_counterphase):
 
 def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
     models = (
-        ("$a_{komfort}$ (nem NDRA)", an_optimal_noNDRA, "cyan"),
-        ("$a_{komfort}$ (NDRA)", an_optimal_NDRA, "orange"),
+        (r"$a_{komfort}$ (nem NDRA)", an_optimal_noNDRA, "cyan"),
+        (r"$a_{komfort}$ (NDRA)", an_optimal_NDRA, "orange"),
     )
     x_grid = deg_F_grid
     y_grid = deg_R_grid
     x_axis = x_grid[0]
     y_axis = y_grid[:, 0]
     handles = [
-        Patch(facecolor="gray", alpha=0.6, label="Számolt |$a_{y,\mathrm{driver}}$|")
+        Patch(facecolor="gray", alpha=0.6, label=r"Számolt $|a_{y,\mathrm{sofőr}}|$ [m/s²]")
     ]
 
     if x_axis[0] > x_axis[-1]:
@@ -298,6 +298,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
             color=color,
             alpha=0.3,
             linewidth=0,
+            rasterized=True,
         )
         difference = calculated - comfort_surface
         if x_reversed:
@@ -615,7 +616,8 @@ ax2.plot_surface(
     cmap="plasma",
     alpha=0.75,
     rcount=50,
-    ccount=50,    rasterized=True,
+    ccount=50,    
+    rasterized=True,
 )
 
 for target in [-5.0/15.0, -10.0/15.0]:
@@ -631,11 +633,11 @@ for target in [-5.0/15.0, -10.0/15.0]:
         deg_R_grid[mask],
         ay_dynamic_50[mask],
         linewidth=3.5,
-        label=f"SWA = {target*15.0:.0f}° ($\delta$={target:.3f}°)"
+        label=f"SWA = {target*15.0:.0f}° (" r"$\delta$={target:.3f}°)" 
     )
-ax2.set_xlabel("$\delta_F [°]$")
-ax2.set_ylabel("$\delta_R [°]$")
-ax2.set_zlabel("max |$a_{y,\mathrm{sofőr}}$| [m/s²]")
+ax2.set_xlabel(r"$\delta_F$ [°]")
+ax2.set_ylabel(r"$\delta_R$ [°]")
+ax2.set_zlabel(r"max $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
 ax2.legend()
 ax2.set_xlim(-20, 0)
 ax2.set_ylim(-20, 10)

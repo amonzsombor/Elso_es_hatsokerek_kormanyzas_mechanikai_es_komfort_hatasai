@@ -227,7 +227,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
               color=color,
               marker="o",
               markeredgecolor="black",
-              label=f"{label} metszés; min = {minimum[0]:.2f} m/s²",
+              label=f"{label} min = {minimum[0]:.2f} m/s²",
           )
       )
     else:
@@ -237,7 +237,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
               [0],
               color=color,
               linestyle="--",
-              label=f"{label}: nincs metszés",
+              label=f"{label}: -",
           )
       )
 
@@ -448,7 +448,7 @@ if __name__ == '__main__':
         res2[-5/15]['ay'],
         'c-',
         linewidth=3.5,
-        label='SWA = -5° ($\delta$=-0.33°)',
+        label='SWA = -5° (' r"$\delta$=-0.33°)",
     )
   if -10/15 in res2:
     ax2.plot(
@@ -457,18 +457,18 @@ if __name__ == '__main__':
         res2[-10/15]['ay'],
         'g-',
         linewidth=3.5,
-        label='SWA = -10° ($\delta$=-0.67°)',
+        label='SWA = -10° (' r"$\delta$=-0.67°)",
     )
-    ax2.set_xlabel('$\delta_F [°]$', labelpad=8)
-  ax2.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax2.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  ax2.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+  ax2.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+  ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   ax2.legend()
   ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax2.set_ylim(-10, 10)  # delta_R: -10° és 20° között
   plt.tight_layout()
 
   fig2.savefig(os.path.join(mappa, "Figure_2_kin.svg"),
-             format="svg", dpi=300, bbox_inches="tight")
+             format="svg",     bbox_inches="tight")
 
   # 3. Grafikon: ay felület (90 km/h)
   u3 = 90 / 3.6
@@ -498,7 +498,7 @@ if __name__ == '__main__':
         res3[-1/15]['ay'],
         'c-',
         linewidth=3.5,
-        label='SWA = -1° ($\delta$=-0.067°)',
+        label='SWA = -1° (' r"$\delta$=-0.067°)",
     )
   if -5/15 in res3:
     ax3.plot(
@@ -507,17 +507,17 @@ if __name__ == '__main__':
         res3[-5/15]['ay'],
         'g-',
         linewidth=3.5,
-        label='SWA = -5° ($\delta$=-0.33°)',
+        label='SWA = -5° (' r"$\delta$=-0.33°)",
     )
-  ax3.set_xlabel('$\delta_F [°]$', labelpad=8)
-  ax3.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax3.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  ax3.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+  ax3.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+  ax3.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   ax3.legend()
   ax3.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax3.set_ylim(-20, 10)  # delta_R: -10° és 20° között
   plt.tight_layout()
   fig3.savefig(os.path.join(mappa, "Figure_3_kin.svg"),
-             format="svg", dpi=300, bbox_inches="tight")
+             format="svg",     bbox_inches="tight")
 
 
   # 4. Grafikon: ay felület (130 km/h)
@@ -548,17 +548,17 @@ if __name__ == '__main__':
         res4[-1/15]['ay'],
         'm-',
         linewidth=3.5,
-        label='SWA = -1° ($\delta$=-0.067°)',
+        label='SWA = -1° (' r"$\delta$=-0.067°)",
     )
-  ax4.set_xlabel('$\delta_F [°]$', labelpad=8)
-  ax4.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax4.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  ax4.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+  ax4.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+  ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   ax4.legend()
   ax4.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax4.set_ylim(-20, 10)  # delta_R: -20° és 10° között
   plt.tight_layout()
   fig4.savefig(os.path.join(mappa, "Figure_4_kin.svg"),
-             format="svg", dpi=300, bbox_inches="tight")
+             format="svg",     bbox_inches="tight")
   plt.show()
 
 
@@ -591,7 +591,8 @@ if __name__ == '__main__':
     rcount=50,
     ccount=50,
     vmin=0,
-    vmax=r_plot_max,    rasterized=True,
+    vmax=r_plot_max,    
+    rasterized=True,
   )
 
 # Célértékhez tartozó piros vonal
@@ -608,7 +609,7 @@ if __name__ == '__main__':
         R_line,
         "r-",
         linewidth=3.5,
-        label=r"Cél SWA = -30° ($\delta=-2^\circ$)",
+        label=r"Cél SWA = -30° (" r"$\delta=-2^\circ$)",
     )
 
   ax1.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
@@ -617,10 +618,10 @@ if __name__ == '__main__':
   ax1.set_ylim(0, 25)
   ax1.set_zlim(0, r_plot_max)
   ax1.legend()
-  fig1.savefig(os.path.join(mappa, "Figure_1_kin.svg"),
-             format="svg", dpi=300, bbox_inches="tight")
   plt.tight_layout()
-
+  fig1.savefig(os.path.join(mappa, "Figure_1_kin.svg"),
+             format="svg",     bbox_inches="tight")
+  
   # 2. Grafikon: ay felület (50 km/h)
   u2 = 50 / 3.6
   d_v2, om2, v2, asx2, asy2, xP2, yP2, R2 = kinematika(
@@ -653,7 +654,7 @@ if __name__ == '__main__':
         res2[-5/15]['ay'],
         'c-',
         linewidth=3.5,
-        label='SWA = -5° ($\delta$=-0.33°)',
+        label='SWA = -5° (' r"$\delta$=-0.33°)",
     )
   if -10/15 in res2:
     ax2.plot(
@@ -662,11 +663,11 @@ if __name__ == '__main__':
         res2[-10/15]['ay'],
         'g-',
         linewidth=3.5,
-        label='SWA = -10° ($\delta$=-0.67°)',
+        label='SWA = -10° (' r"$\delta$=-0.67°)",
     )
-    ax2.set_xlabel('$\delta_F [°]$', labelpad=8)
-  ax2.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax2.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  ax2.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+  ax2.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+  ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax2.get_legend_handles_labels()
   ax2.legend(
     handles + comfort_handles2,
@@ -678,7 +679,7 @@ if __name__ == '__main__':
   ax2.set_ylim(-20, 10)  # delta_R: -20° és 10° között
   plt.tight_layout()
   fig2.savefig(os.path.join(mappa, "Figure_2_kin_kom.svg"),
-             format="svg", dpi=300, bbox_inches="tight")
+             format="svg",     bbox_inches="tight")
 
   # 3. Grafikon: ay felület (90 km/h)
   u3 = 90 / 3.6
@@ -711,7 +712,7 @@ if __name__ == '__main__':
         res3[-1/15]['ay'],
         'c-',
         linewidth=3.5,
-        label='SWA = -1° ($\delta$=-0.067°)',
+        label='SWA = -1° (' r"$\delta$=-0.067°)",
     )
   if -5/15 in res3:
     ax3.plot(
@@ -720,11 +721,11 @@ if __name__ == '__main__':
         res3[-5/15]['ay'],
         'g-',
         linewidth=3.5,
-        label='SWA = -5° ($\delta$=-0.33°)',
+        label='SWA = -5° (' r"$\delta$=-0.33°)",
     )
-  ax3.set_xlabel('$\delta_F [°]$', labelpad=8)
-  ax3.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax3.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  ax3.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+  ax3.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+  ax3.set_zlabel(r" $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax3.get_legend_handles_labels()
   ax3.legend(
       handles + comfort_handles3,
@@ -736,7 +737,7 @@ if __name__ == '__main__':
   ax3.set_ylim(-20, 10)
   plt.tight_layout()
   fig3.savefig(os.path.join(mappa, "Figure_3_kin_kom.svg"),
-             format="svg", dpi=300, bbox_inches="tight")
+             format="svg",     bbox_inches="tight")
 
   # 4. Grafikon: ay felület (130 km/h)
   u4 = 130 / 3.6
@@ -769,11 +770,11 @@ if __name__ == '__main__':
         res4[-1/15]['ay'],
         'm-',
         linewidth=3.5,
-        label='SWA = -1° ($\delta$=-0.067°)',
+        label='SWA = -1° (' r"$\delta$=-0.067°)",
     )
-  ax4.set_xlabel('$\delta_F [°]$', labelpad=8)
-  ax4.set_ylabel('$\delta_R [°]$', labelpad=8)
-  ax4.set_zlabel('$a_{y,\mathrm{sofőr}} [m/s²]$', labelpad=8)
+  ax4.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+  ax4.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+  ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax4.get_legend_handles_labels()
   ax4.legend(
       handles + comfort_handles4,
@@ -785,7 +786,7 @@ if __name__ == '__main__':
   ax4.set_ylim(-20, 10)
   plt.tight_layout()
   fig4.savefig(os.path.join(mappa, "Figure_4_kin_kom.svg"),
-             format="svg", dpi=300, bbox_inches="tight")
+             format="svg",     bbox_inches="tight")
   plt.show()
 
 
@@ -827,19 +828,17 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
             linewidth=2.0,
             label=f'SWA = {cel_d * 15:.0f}°',
         )
-    fig5.savefig(
-    os.path.join(mappa, f"Figure_{sorszam}_kin_a.svg"),
-    format="svg",
-    dpi=300,
-    bbox_inches="tight"
-    )
     ax5.set_xlim(-5.0, 5.0)
     ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
-    ax5.set_ylabel(r'$a_{y,\mathrm{sofőr}}$ [m/s²]')
+    ax5.set_ylabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
     ax5.grid(True)
     ax5.legend()
     plt.tight_layout()
-
+    fig5.savefig(
+    os.path.join(mappa, f"Figure_{sorszam}_kin_a.svg"),
+    format="svg",
+    bbox_inches="tight"
+    )
 
 # ----------------------------------------------------
 # PLUSZ 2. GRAFIKONOK: delta_F / delta_R arány - kanyarodási sugár
@@ -873,12 +872,6 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
             linewidth=2.0,
             label=f'SWA = {cel_d * 15:.0f}°',
         )
-    fig6.savefig(
-    os.path.join(mappa, f"Figure_{sorszam}_kin_R.svg"),
-    format="svg",
-    dpi=300,
-    bbox_inches="tight"
-    )
     ax6.set_xlim(-1.5, 0.0)
     ax6.set_ylim(bottom=0.0, top=15.0)
     ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
@@ -886,5 +879,9 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
     ax6.grid(True)
     ax6.legend()
     plt.tight_layout()
-
+    fig6.savefig(
+    os.path.join(mappa, f"Figure_{sorszam}_kin_R.svg"),
+    format="svg",
+    bbox_inches="tight"
+)
 plt.show()
