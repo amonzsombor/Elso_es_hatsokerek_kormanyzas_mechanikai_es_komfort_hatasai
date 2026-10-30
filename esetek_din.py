@@ -14,15 +14,16 @@ os.makedirs(mappa, exist_ok=True)
 
 import matplotlib as mpl
 
-# SVG-fájlok méretének csökkentése
+# PDF-export beállítások
 mpl.rcParams["path.simplify"] = True
 mpl.rcParams["path.simplify_threshold"] = 0.1
 
-# A szövegek maradjanak szerkeszthető szövegek az SVG-ben
-mpl.rcParams["svg.fonttype"] = "none"
+# Betűtípusok megfelelő beágyazása PDF-be
+mpl.rcParams["pdf.fonttype"] = 42
+mpl.rcParams["pdf.use14corefonts"] = False
 
-# SVG-fájlok metaadatainak beállítása
-mpl.rcParams["savefig.format"] = "svg"
+# Alapértelmezett mentési formátum
+mpl.rcParams["savefig.format"] = "pdf"
 
 # ============================================================
 # 1. GEOMETRIA
@@ -736,11 +737,11 @@ ax4.set_ylim(-10, 10)
 
 plt.tight_layout()
 
-fig1.savefig(os.path.join(mappa, "Figure_1_din.svg"), format="svg",     bbox_inches="tight",
+fig1.savefig(os.path.join(mappa, "Figure_1_din.pdf"), format="pdf",     bbox_inches="tight",
     pad_inches=0.2)
-fig2.savefig(os.path.join(mappa, "Figure_2_din.svg"), format="svg",     bbox_inches="tight")
-fig3.savefig(os.path.join(mappa, "Figure_3_din.svg"), format="svg",     bbox_inches="tight")
-fig4.savefig(os.path.join(mappa, "Figure_4_din.svg"), format="svg",     bbox_inches="tight")
+fig2.savefig(os.path.join(mappa, "Figure_2_din.pdf"), format="pdf",     bbox_inches="tight")
+fig3.savefig(os.path.join(mappa, "Figure_3_din.pdf"), format="pdf",     bbox_inches="tight")
+fig4.savefig(os.path.join(mappa, "Figure_4_din.pdf"), format="pdf",     bbox_inches="tight")
 plt.show()
 
 # ============================================================
@@ -804,8 +805,8 @@ for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2)
     plt.tight_layout()
 
     fig.savefig(
-        os.path.join(mappa, f"Figure_{sorszam}_din_kom.svg"),
-        format="svg",
+        os.path.join(mappa, f"Figure_{sorszam}_din_kom.pdf"),
+        format="pdf",
     bbox_inches="tight",
     pad_inches=0.2
     )
@@ -872,8 +873,8 @@ for sorszam, case in enumerate(cases, start=1):
 
     # Oldalgyorsulás-ábra mentése
     fig_ay.savefig(
-        os.path.join(mappa, f"Figure_{sorszam}_din_a.svg"),
-        format="svg",
+        os.path.join(mappa, f"Figure_{sorszam}_din_a.pdf"),
+        format="pdf",
     )
 
     # Kanyarodásisugár-ábra formázása
@@ -887,8 +888,8 @@ for sorszam, case in enumerate(cases, start=1):
 
     # Kanyarodásisugár-ábra mentése
     fig_R.savefig(
-        os.path.join(mappa, f"Figure_{sorszam}_din_R.svg"),
-        format="svg",
+        os.path.join(mappa, f"Figure_{sorszam}_din_R.pdf"),
+        format="pdf",
     )
 
 plt.show()

@@ -14,15 +14,16 @@ os.makedirs(mappa, exist_ok=True)
 
 import matplotlib as mpl
 
-# SVG-fájlok méretének csökkentése
+# PDF-export beállítások
 mpl.rcParams["path.simplify"] = True
 mpl.rcParams["path.simplify_threshold"] = 0.1
 
-# A szövegek maradjanak szerkeszthető szövegek az SVG-ben
-mpl.rcParams["svg.fonttype"] = "none"
+# Betűtípusok megfelelő beágyazása PDF-be
+mpl.rcParams["pdf.fonttype"] = 42
+mpl.rcParams["pdf.use14corefonts"] = False
 
-# SVG-fájlok metaadatainak beállítása
-mpl.rcParams["savefig.format"] = "svg"
+# Alapértelmezett mentési formátum
+mpl.rcParams["savefig.format"] = "pdf"
 
 # ==========================================
 # Geometriai paraméterek
@@ -462,13 +463,16 @@ if __name__ == '__main__':
   ax2.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax2.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
-  ax2.legend()
+  ax2.legend(
+      loc='upper left',
+      bbox_to_anchor=(1.05, 1.0),
+      fontsize=8
+  )
   ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax2.set_ylim(-10, 10)  # delta_R: -10° és 20° között
-  plt.tight_layout()
-
-  fig2.savefig(os.path.join(mappa, "Figure_2_kin.svg"),
-             format="svg",     bbox_inches="tight")
+  fig2.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
+  fig2.savefig(os.path.join(mappa, "Figure_2_kin.pdf"),
+             format="pdf",     bbox_inches="tight")
 
   # 3. Grafikon: ay felület (90 km/h)
   u3 = 90 / 3.6
@@ -512,12 +516,16 @@ if __name__ == '__main__':
   ax3.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax3.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax3.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
-  ax3.legend()
+  ax3.legend(
+      loc='upper left',
+      bbox_to_anchor=(1.05, 1.0),
+      fontsize=8
+  )
   ax3.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax3.set_ylim(-20, 10)  # delta_R: -10° és 20° között
-  plt.tight_layout()
-  fig3.savefig(os.path.join(mappa, "Figure_3_kin.svg"),
-             format="svg",     bbox_inches="tight")
+  fig3.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
+  fig3.savefig(os.path.join(mappa, "Figure_3_kin.pdf"),
+             format="pdf",     bbox_inches="tight")
 
 
   # 4. Grafikon: ay felület (130 km/h)
@@ -553,12 +561,16 @@ if __name__ == '__main__':
   ax4.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax4.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
-  ax4.legend()
+  ax4.legend(
+      loc='upper left',
+      bbox_to_anchor=(1.05, 1.0),
+      fontsize=8
+  )
   ax4.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax4.set_ylim(-20, 10)  # delta_R: -20° és 10° között
-  plt.tight_layout()
-  fig4.savefig(os.path.join(mappa, "Figure_4_kin.svg"),
-             format="svg",     bbox_inches="tight")
+  fig4.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
+  fig4.savefig(os.path.join(mappa, "Figure_4_kin.pdf"),
+             format="pdf",     bbox_inches="tight")
   plt.show()
 
 
@@ -617,10 +629,14 @@ if __name__ == '__main__':
   ax1.set_zlabel("R [m]", labelpad=8)
   ax1.set_ylim(0, 25)
   ax1.set_zlim(0, r_plot_max)
-  ax1.legend()
-  plt.tight_layout()
-  fig1.savefig(os.path.join(mappa, "Figure_1_kin.svg"),
-             format="svg",     bbox_inches="tight")
+  ax1.legend(
+    loc='upper left',
+    bbox_to_anchor=(1.05, 1.0),
+    fontsize=8
+  )
+  fig1.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
+  fig1.savefig(os.path.join(mappa, "Figure_1_kin.pdf"),
+             format="pdf",     bbox_inches="tight")
   
   # 2. Grafikon: ay felület (50 km/h)
   u2 = 50 / 3.6
@@ -678,8 +694,8 @@ if __name__ == '__main__':
   ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax2.set_ylim(-20, 10)  # delta_R: -20° és 10° között
   plt.tight_layout()
-  fig2.savefig(os.path.join(mappa, "Figure_2_kin_kom.svg"),
-             format="svg",     bbox_inches="tight")
+  fig2.savefig(os.path.join(mappa, "Figure_2_kin_kom.pdf"),
+             format="pdf",     bbox_inches="tight")
 
   # 3. Grafikon: ay felület (90 km/h)
   u3 = 90 / 3.6
@@ -736,8 +752,8 @@ if __name__ == '__main__':
   ax3.set_xlim(-20, 0)
   ax3.set_ylim(-20, 10)
   plt.tight_layout()
-  fig3.savefig(os.path.join(mappa, "Figure_3_kin_kom.svg"),
-             format="svg",     bbox_inches="tight")
+  fig3.savefig(os.path.join(mappa, "Figure_3_kin_kom.pdf"),
+             format="pdf",     bbox_inches="tight")
 
   # 4. Grafikon: ay felület (130 km/h)
   u4 = 130 / 3.6
@@ -785,8 +801,8 @@ if __name__ == '__main__':
   ax4.set_xlim(-20, 0)
   ax4.set_ylim(-20, 10)
   plt.tight_layout()
-  fig4.savefig(os.path.join(mappa, "Figure_4_kin_kom.svg"),
-             format="svg",     bbox_inches="tight")
+  fig4.savefig(os.path.join(mappa, "Figure_4_kin_kom.pdf"),
+             format="pdf",     bbox_inches="tight")
   plt.show()
 
 
@@ -835,8 +851,8 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
     ax5.legend()
     plt.tight_layout()
     fig5.savefig(
-    os.path.join(mappa, f"Figure_{sorszam}_kin_a.svg"),
-    format="svg",
+    os.path.join(mappa, f"Figure_{sorszam}_kin_a.pdf"),
+    format="pdf",
     bbox_inches="tight"
     )
 
@@ -880,8 +896,8 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
     ax6.legend()
     plt.tight_layout()
     fig6.savefig(
-    os.path.join(mappa, f"Figure_{sorszam}_kin_R.svg"),
-    format="svg",
+    os.path.join(mappa, f"Figure_{sorszam}_kin_R.pdf"),
+    format="pdf",
     bbox_inches="tight"
 )
 plt.show()
