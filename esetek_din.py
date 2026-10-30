@@ -576,7 +576,8 @@ ax1.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
 ax1.set_zlabel("R [m]", labelpad=8)
 ax1.set_ylim(0, 25)
 ax1.set_zlim(0, r_plot_max)
-ax1.legend()
+ax1.legend(        bbox_to_anchor=(1.05, 1.0),
+        fontsize=8)
 plt.tight_layout()
 
 def get_target_mask(
@@ -633,12 +634,13 @@ for target in [-5.0/15.0, -10.0/15.0]:
         deg_R_grid[mask],
         ay_dynamic_50[mask],
         linewidth=3.5,
-        label=f"SWA = {target*15.0:.0f}° (" r"$\delta$={target:.3f}°)" 
+        label=rf"SWA = {target * 15.0:.0f}° ($\delta={target:.3f}°$)" 
     )
 ax2.set_xlabel(r"$\delta_F$ [°]")
 ax2.set_ylabel(r"$\delta_R$ [°]")
-ax2.set_zlabel(r"max $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
-ax2.legend()
+ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
+ax2.legend(        bbox_to_anchor=(1.05, 1.0),
+        fontsize=8)
 ax2.set_xlim(-20, 0)
 ax2.set_ylim(-20, 10)
 plt.tight_layout()
@@ -676,13 +678,14 @@ for target in [-1.0 / 15.0, -5.0 / 15.0]:
         deg_R_grid[mask],
         ay_dynamic_90[mask],
         linewidth=3.5,
-        label=f"SWA = {target * 15.0:.0f}°",
+        label=rf"SWA = {target * 15.0:.0f}° ($\delta={target:.3f}°$)",
     )
 
 ax3.set_xlabel(r"$\delta_F$ [°]")
 ax3.set_ylabel(r"$\delta_R$ [°]")
-ax3.set_zlabel(r"max $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
-ax3.legend()
+ax3.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
+ax3.legend(        bbox_to_anchor=(1.05, 1.0),
+        fontsize=8)
 ax3.set_xlim(-20, 0)
 ax3.set_ylim(-10, 10)
 
@@ -720,22 +723,24 @@ for target in [-1.0 / 15.0]:
         deg_R_grid[mask],
         ay_dynamic_130[mask],
         linewidth=3.5,
-        label=f"SWA = {target * 15.0:.0f}°",
+        label=rf"SWA = {target * 15.0:.0f}° ($\delta={target:.3f}°$)",
     )
 
 ax4.set_xlabel(r"$\delta_F$ [°]")
 ax4.set_ylabel(r"$\delta_R$ [°]")
-ax4.set_zlabel(r"max $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
-ax4.legend()
+ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
+ax4.legend(        bbox_to_anchor=(1.05, 1.0),
+        fontsize=8)
 ax4.set_xlim(-20, 0)
 ax4.set_ylim(-10, 10)
 
 plt.tight_layout()
 
-fig1.savefig(os.path.join(mappa, "Figure_1_din.svg"), format="svg")
-fig2.savefig(os.path.join(mappa, "Figure_2_din.svg"), format="svg")
-fig3.savefig(os.path.join(mappa, "Figure_3_din.svg"), format="svg")
-fig4.savefig(os.path.join(mappa, "Figure_4_din.svg"), format="svg")
+fig1.savefig(os.path.join(mappa, "Figure_1_din.svg"), format="svg",     bbox_inches="tight",
+    pad_inches=0.2)
+fig2.savefig(os.path.join(mappa, "Figure_2_din.svg"), format="svg",     bbox_inches="tight")
+fig3.savefig(os.path.join(mappa, "Figure_3_din.svg"), format="svg",     bbox_inches="tight")
+fig4.savefig(os.path.join(mappa, "Figure_4_din.svg"), format="svg",     bbox_inches="tight")
 plt.show()
 
 # ============================================================
@@ -776,12 +781,12 @@ for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2)
             np.where(valid, curve["d_R"], np.nan),
             np.where(valid, curve["ay"], np.nan),
             linewidth=3.5,
-            label=f"SWA = {target * 15:.0f}°",
+            label=rf"SWA = {target * 15.0:.0f}° ($\delta={target:.3f}°$)",
         )
 
     ax.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
     ax.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
-    ax.set_zlabel(r"max $|a_{y,\mathrm{sofőr}}|$ [m/s²]", labelpad=8)
+    ax.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
 
     handles, labels = ax.get_legend_handles_labels()
 
@@ -801,8 +806,8 @@ for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2)
     fig.savefig(
         os.path.join(mappa, f"Figure_{sorszam}_din_kom.svg"),
         format="svg",
-        dpi=300,
-        bbox_inches="tight"
+    bbox_inches="tight",
+    pad_inches=0.2
     )
 
     plt.show()
@@ -859,7 +864,7 @@ for sorszam, case in enumerate(cases, start=1):
     ax_ay.set_xlim(-5.0, 5.0)
     ax_ay.set_xlabel(r"$\delta_F / \delta_R$ [-]")
     ax_ay.set_ylabel(
-        r"$a_{y,\mathrm{sofőr}}$ [m/s$^2$]"
+        r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]"
     )
     ax_ay.grid(True)
     ax_ay.legend()
