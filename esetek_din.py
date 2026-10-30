@@ -577,7 +577,7 @@ ax1.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
 ax1.set_zlabel("R [m]", labelpad=8)
 ax1.set_ylim(0, 25)
 ax1.set_zlim(0, r_plot_max)
-ax1.legend(        bbox_to_anchor=(1.05, 1.0),
+ax1.legend(         loc="upper left",   bbox_to_anchor=(1.05, 1.0),
         fontsize=8)
 plt.tight_layout()
 
@@ -640,7 +640,7 @@ for target in [-5.0/15.0, -10.0/15.0]:
 ax2.set_xlabel(r"$\delta_F$ [°]")
 ax2.set_ylabel(r"$\delta_R$ [°]")
 ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
-ax2.legend(        bbox_to_anchor=(1.05, 1.0),
+ax2.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
         fontsize=8)
 ax2.set_xlim(-20, 0)
 ax2.set_ylim(-20, 10)
@@ -685,7 +685,7 @@ for target in [-1.0 / 15.0, -5.0 / 15.0]:
 ax3.set_xlabel(r"$\delta_F$ [°]")
 ax3.set_ylabel(r"$\delta_R$ [°]")
 ax3.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
-ax3.legend(        bbox_to_anchor=(1.05, 1.0),
+ax3.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
         fontsize=8)
 ax3.set_xlim(-20, 0)
 ax3.set_ylim(-10, 10)
@@ -730,7 +730,7 @@ for target in [-1.0 / 15.0]:
 ax4.set_xlabel(r"$\delta_F$ [°]")
 ax4.set_ylabel(r"$\delta_R$ [°]")
 ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
-ax4.legend(        bbox_to_anchor=(1.05, 1.0),
+ax4.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
         fontsize=8)
 ax4.set_xlim(-20, 0)
 ax4.set_ylim(-10, 10)
