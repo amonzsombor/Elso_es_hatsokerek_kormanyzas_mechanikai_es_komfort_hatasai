@@ -35,7 +35,7 @@ mpl.rcParams.update({
     "axes.titlesize": 10,
     "xtick.labelsize": 10,
     "ytick.labelsize": 10,
-    "legend.fontsize": 9,
+    "legend.fontsize": 10,
     "lines.linewidth": 1.5,
     "savefig.bbox": "tight",
     "savefig.pad_inches": 0.05,
@@ -492,8 +492,8 @@ if __name__ == '__main__':
   format_axes(ax2)
   ax2.legend(
       loc='upper left',
-      bbox_to_anchor=(1.05, 1.0),
-      fontsize=8
+      bbox_to_anchor=(1.20, 1.0),
+      fontsize=10
   )
   ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax2.set_ylim(-10, 10)  # delta_R: -10° és 20° között
@@ -546,8 +546,8 @@ if __name__ == '__main__':
   format_axes(ax3)
   ax3.legend(
       loc='upper left',
-      bbox_to_anchor=(1.05, 1.0),
-      fontsize=8
+      bbox_to_anchor=(1.20, 1.0),
+      fontsize=10
   )
   ax3.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax3.set_ylim(-20, 10)  # delta_R: -10° és 20° között
@@ -592,8 +592,8 @@ if __name__ == '__main__':
   format_axes(ax4)
   ax4.legend(
       loc='upper left',
-      bbox_to_anchor=(1.05, 1.0),
-      fontsize=8
+      bbox_to_anchor=(1.20, 1.0),
+      fontsize=10
   )
   ax4.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax4.set_ylim(-20, 10)  # delta_R: -20° és 10° között
@@ -661,8 +661,8 @@ if __name__ == '__main__':
   format_axes(ax1)
   ax1.legend(
     loc='upper left',
-    bbox_to_anchor=(1.05, 1.0),
-    fontsize=8
+    bbox_to_anchor=(1.20, 1.0),
+    fontsize=10
   )
   fig1.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
   fig1.savefig(os.path.join(mappa, "Figure_1_kin.pdf"),
@@ -719,8 +719,8 @@ if __name__ == '__main__':
   ax2.legend(
     handles + comfort_handles2,
     labels + [handle.get_label() for handle in comfort_handles2],     loc='upper left',
-    bbox_to_anchor=(1.05, 1.0),
-    fontsize=8
+    bbox_to_anchor=(1.20, 1.0),
+    fontsize=10
 )
   ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
   ax2.set_ylim(-20, 10)  # delta_R: -20° és 10° között
@@ -778,8 +778,8 @@ if __name__ == '__main__':
   ax3.legend(
       handles + comfort_handles3,
       labels + [handle.get_label() for handle in comfort_handles3],     loc='upper left',
-      bbox_to_anchor=(1.05, 1.0),
-      fontsize=8
+      bbox_to_anchor=(1.20, 1.0),
+      fontsize=10
 )
   ax3.set_xlim(-20, 0)
   ax3.set_ylim(-20, 10)
@@ -828,8 +828,8 @@ if __name__ == '__main__':
   ax4.legend(
       handles + comfort_handles4,
       labels + [handle.get_label() for handle in comfort_handles4],     loc='upper left',
-      bbox_to_anchor=(1.05, 1.0),
-      fontsize=8
+      bbox_to_anchor=(1.20, 1.0),
+      fontsize=10
 )
   ax4.set_xlim(-20, 0)
   ax4.set_ylim(-20, 10)

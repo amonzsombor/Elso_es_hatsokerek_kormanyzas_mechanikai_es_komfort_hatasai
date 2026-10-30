@@ -32,7 +32,7 @@ mpl.rcParams.update({
     "axes.titlesize": 10,
     "xtick.labelsize": 10,
     "ytick.labelsize": 10,
-    "legend.fontsize": 9,
+    "legend.fontsize": 10,
     "lines.linewidth": 1.5,
     "savefig.bbox": "tight",
     "savefig.pad_inches": 0.05,
@@ -604,7 +604,7 @@ ax1.set_ylim(0, 25)
 ax1.set_zlim(0, r_plot_max)
 format_axes(ax1)
 ax1.legend(         loc="upper left",   bbox_to_anchor=(1.05, 1.0),
-        fontsize=8)
+        fontsize=10)
 plt.tight_layout()
 
 def get_target_mask(
@@ -667,7 +667,7 @@ ax2.set_xlabel(r"$\delta_F$ [°]")
 ax2.set_ylabel(r"$\delta_R$ [°]")
 ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
 ax2.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
-        fontsize=8)
+        fontsize=10)
 ax2.set_xlim(-20, 0)
 ax2.set_ylim(-20, 10)
 format_axes(ax2)
@@ -713,7 +713,7 @@ ax3.set_xlabel(r"$\delta_F$ [°]")
 ax3.set_ylabel(r"$\delta_R$ [°]")
 ax3.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
 ax3.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
-        fontsize=8)
+        fontsize=10)
 ax3.set_xlim(-20, 0)
 ax3.set_ylim(-10, 10)
 format_axes(ax3)
@@ -758,7 +758,7 @@ ax4.set_xlabel(r"$\delta_F$ [°]")
 ax4.set_ylabel(r"$\delta_R$ [°]")
 ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
 ax4.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
-        fontsize=8)
+        fontsize=10)
 ax4.set_xlim(-20, 0)
 ax4.set_ylim(-10, 10)
 format_axes(ax4)
@@ -822,8 +822,8 @@ for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2)
         handles + comfort_handles,
         labels + [handle.get_label() for handle in comfort_handles],
         loc="upper left",
-        bbox_to_anchor=(1.05, 1.0),
-        fontsize=8
+        bbox_to_anchor=(1.20, 1.0),
+        fontsize=10
     )
 
     ax.set_xlim(-20, 0)
