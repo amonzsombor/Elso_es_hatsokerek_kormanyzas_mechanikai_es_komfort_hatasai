@@ -7,6 +7,23 @@ from matplotlib.patches import Patch
 
 from lateral_comfort_functions import an_optimal_NDRA, an_optimal_noNDRA, radius_and_delta
 
+import os
+
+mappa = r"C:\Users\User\Documents\egyetem\Szakdolgozat\képek"
+os.makedirs(mappa, exist_ok=True)
+
+import matplotlib as mpl
+
+# SVG-fájlok méretének csökkentése
+mpl.rcParams["path.simplify"] = True
+mpl.rcParams["path.simplify_threshold"] = 0.1
+
+# A szövegek maradjanak szerkeszthető szövegek az SVG-ben
+mpl.rcParams["svg.fonttype"] = "none"
+
+# SVG-fájlok metaadatainak beállítása
+mpl.rcParams["savefig.format"] = "svg"
+
 # ============================================================
 # 1. GEOMETRIA
 # ============================================================
@@ -252,15 +269,15 @@ def calculate_target_curve(V_kmh, target_delta, only_counterphase):
 
 def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
     models = (
-        ("Comfort a* (no NDRA)", an_optimal_noNDRA, "cyan"),
-        ("Comfort a* (NDRA)", an_optimal_NDRA, "orange"),
+        ("$a_{komfort}$ (nem NDRA)", an_optimal_noNDRA, "cyan"),
+        ("$a_{komfort}$ (NDRA)", an_optimal_NDRA, "orange"),
     )
     x_grid = deg_F_grid
     y_grid = deg_R_grid
     x_axis = x_grid[0]
     y_axis = y_grid[:, 0]
     handles = [
-        Patch(facecolor="gray", alpha=0.6, label="Calculated |a_y,driver|")
+        Patch(facecolor="gray", alpha=0.6, label="Számolt |$a_{y,\mathrm{driver}}$|")
     ]
 
     if x_axis[0] > x_axis[-1]:
@@ -353,7 +370,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
                     color=color,
                     marker="o",
                     markeredgecolor="black",
-                    label=f"{label} intersection; min = {minimum[0]:.2f} m/s²",
+                    label=f"{label} metszés; min = {minimum[0]:.2f} m/s²",
                 )
             )
         else:
@@ -363,7 +380,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
                     [0],
                     color=color,
                     linestyle="--",
-                    label=f"{label}: no intersection",
+                    label=f"{label}: nincs metszés",
                 )
             )
 
@@ -409,9 +426,9 @@ cases = [
 # 10. DINAMIKUS FELÜLETEK
 # ============================================================
 dynamic_results = {}
-for case in cases:
-    print(f"\nDinamikus számítás: " f"{case['V']:.0f} km/h")
-    dynamic_results[case["V"]] = simulate_dynamic_surface(case["V"])
+for sorszam, case in enumerate(cases, start=1):
+    V = case["V"]
+    dynamic_results[V] = simulate_dynamic_surface(V)
 
 # ============================================================
 # 11. TARGET CURVES AND DYNAMIC SURFACES
@@ -537,10 +554,11 @@ ax1.plot_surface(
     np.minimum(R_dynamic, r_plot_max),
     cmap="viridis_r",
     alpha=0.75,
-    rcount=100,
-    ccount=100,
+    rcount=50,
+    ccount=50,
     vmin=0,
     vmax=r_plot_max,
+    rasterized=True,
 )
 
 curve = target_curves[(10.0, -2.0)]
@@ -560,32 +578,197 @@ ax1.set_zlim(0, r_plot_max)
 ax1.legend()
 plt.tight_layout()
 
+def get_target_mask(
+    delta_veh_grid,
+    xP_grid,
+    delta_R_grid,
+    target_delta_deg,
+    only_counterphase=False,
+    tolerance_deg=0.2,
+):
+    """A cél jármű-kormányszöghöz tartozó érvényes rácspontok maszkja."""
+
+    # A delta_veh_grid radiánban van, a célérték fokban.
+    mask = (
+        np.abs(np.degrees(delta_veh_grid) - target_delta_deg)
+        < tolerance_deg
+    )
+
+    # Csak az érvényes sebességpólusú tartomány.
+    mask &= xP_grid <= 0.0
+
+    # Ha csak ellenfázisú hátsókerék-kormányzás engedélyezett.
+    if only_counterphase:
+        mask &= delta_R_grid >= 0.0
+
+    return mask
+
+# ============================================================
+# 18. 2. ÁBRA  50  km/h - ay
+# ============================================================
+fig2 = plt.figure(figsize=(9, 7))
+ax2 = fig2.add_subplot(111,projection="3d")
+ax2.plot_surface(
+    deg_F_grid,
+    deg_R_grid,
+    ay_dynamic_50,
+    cmap="plasma",
+    alpha=0.75,
+    rcount=50,
+    ccount=50,    rasterized=True,
+)
+
+for target in [-5.0/15.0, -10.0/15.0]:
+     mask = get_target_mask(
+    delta_veh_grid,
+    xP_grid,
+    delta_R_grid,
+    target,
+    only_counterphase=True,
+)
+     ax2.plot(
+        deg_F_grid[mask],
+        deg_R_grid[mask],
+        ay_dynamic_50[mask],
+        linewidth=3.5,
+        label=f"SWA = {target*15.0:.0f}° ($\delta$={target:.3f}°)"
+    )
+ax2.set_xlabel("$\delta_F [°]$")
+ax2.set_ylabel("$\delta_R [°]$")
+ax2.set_zlabel("max |$a_{y,\mathrm{sofőr}}$| [m/s²]")
+ax2.legend()
+ax2.set_xlim(-20, 0)
+ax2.set_ylim(-20, 10)
+plt.tight_layout()
+
+
+# ============================================================
+# 19. 3. ÁBRA: 90 km/h - oldalgyorsulás
+# ============================================================
+
+fig3 = plt.figure(figsize=(9, 7))
+ax3 = fig3.add_subplot(111, projection="3d")
+
+ax3.plot_surface(
+    deg_F_grid,
+    deg_R_grid,
+    ay_dynamic_90,
+    cmap="magma",
+    alpha=0.75,
+    rcount=50,
+    ccount=50,
+    rasterized=True
+)
+
+for target in [-1.0 / 15.0, -5.0 / 15.0]:
+    mask = get_target_mask(
+        delta_veh_grid,
+        xP_grid,
+        delta_R_grid,
+        target,
+        only_counterphase=False,
+    )
+
+    ax3.plot(
+        deg_F_grid[mask],
+        deg_R_grid[mask],
+        ay_dynamic_90[mask],
+        linewidth=3.5,
+        label=f"SWA = {target * 15.0:.0f}°",
+    )
+
+ax3.set_xlabel(r"$\delta_F$ [°]")
+ax3.set_ylabel(r"$\delta_R$ [°]")
+ax3.set_zlabel(r"max $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
+ax3.legend()
+ax3.set_xlim(-20, 0)
+ax3.set_ylim(-10, 10)
+
+plt.tight_layout()
+
+# ============================================================
+# 19. 4. ÁBRA: 130 km/h - oldalgyorsulás
+# ============================================================
+
+fig4 = plt.figure(figsize=(9, 7))
+ax4 = fig4.add_subplot(111, projection="3d")
+
+ax4.plot_surface(
+    deg_F_grid,
+    deg_R_grid,
+    ay_dynamic_130,
+    cmap="magma",
+    alpha=0.75,
+    rcount=50,
+    ccount=50,
+    rasterized=True
+)
+
+for target in [-1.0 / 15.0]:
+    mask = get_target_mask(
+        delta_veh_grid,
+        xP_grid,
+        delta_R_grid,
+        target,
+        only_counterphase=False,
+    )
+
+    ax4.plot(
+        deg_F_grid[mask],
+        deg_R_grid[mask],
+        ay_dynamic_130[mask],
+        linewidth=3.5,
+        label=f"SWA = {target * 15.0:.0f}°",
+    )
+
+ax4.set_xlabel(r"$\delta_F$ [°]")
+ax4.set_ylabel(r"$\delta_R$ [°]")
+ax4.set_zlabel(r"max $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
+ax4.legend()
+ax4.set_xlim(-20, 0)
+ax4.set_ylim(-10, 10)
+
+plt.tight_layout()
+
+fig1.savefig(os.path.join(mappa, "Figure_1_din.svg"), format="svg")
+fig2.savefig(os.path.join(mappa, "Figure_2_din.svg"), format="svg")
+fig3.savefig(os.path.join(mappa, "Figure_3_din.svg"), format="svg")
+fig4.savefig(os.path.join(mappa, "Figure_4_din.svg"), format="svg")
+plt.show()
+
 # ============================================================
 # 14. FIGURES 2-4: DYNAMIC LATERAL-ACCELERATION SURFACES
 # ============================================================
+
 figure_cases = [
     (50.0, ay_dynamic_50, "plasma", cases[1]["targets"]),
     (90.0, ay_dynamic_90, "magma", cases[2]["targets"]),
     (130.0, ay_dynamic_130, "magma", cases[3]["targets"]),
 ]
-for speed, surface, cmap, targets in figure_cases:
+
+for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2):
     fig = plt.figure(figsize=(9, 7))
     ax = fig.add_subplot(111, projection="3d")
+
     ax.plot_surface(
         deg_F_grid,
         deg_R_grid,
         surface,
         cmap=cmap,
         alpha=0.75,
-        rcount=100,
-        ccount=100,
+        rcount=50,
+        ccount=50,
+        rasterized=True
     )
+
     comfort_handles = overlay_comfort_surfaces(
         ax, surface, speed, signed_R, side_slip
     )
+
     for target in targets:
         curve = target_curves[(speed, target)]
         valid = curve["valid"]
+
         ax.plot(
             np.where(valid, curve["d_F"], np.nan),
             np.where(valid, curve["d_R"], np.nan),
@@ -593,57 +776,112 @@ for speed, surface, cmap, targets in figure_cases:
             linewidth=3.5,
             label=f"SWA = {target * 15:.0f}°",
         )
+
     ax.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
     ax.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
-    ax.set_zlabel(r"max $|a_{y,\mathrm{driver}}|$ and comfort $a^*$ [m/s²]", labelpad=8)
+    ax.set_zlabel(r"max $|a_{y,\mathrm{sofőr}}|$ [m/s²]", labelpad=8)
+
     handles, labels = ax.get_legend_handles_labels()
+
     ax.legend(
         handles + comfort_handles,
         labels + [handle.get_label() for handle in comfort_handles],
+        loc="upper left",
+        bbox_to_anchor=(1.05, 1.0),
+        fontsize=8
     )
+
+    ax.set_xlim(-20, 0)
+    ax.set_ylim(-20, 10)
+
     plt.tight_layout()
 
+    fig.savefig(
+        os.path.join(mappa, f"Figure_{sorszam}_din_kom.svg"),
+        format="svg",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    plt.show()
+
+## ============================================================
+# 15. DINAMIKUS KORMÁNYÁTTÉTEL-ÖSSZEHASONLÍTÁSOK
+# Sebességenként egy oldalgyorsulás- és egy sugárábra
 # ============================================================
-# 15. DYNAMIC STEERING-RATIO COMPARISONS
-# ============================================================
-fig5, ax5 = plt.subplots(figsize=(9, 7))
-fig6, ax6 = plt.subplots(figsize=(9, 7))
-for case in cases:
+
+for sorszam, case in enumerate(cases, start=1):
+    V = case["V"]
+
+    # --------------------------------------------------------
+    # Oldalgyorsulás: az adott sebesség összes célértéke
+    # --------------------------------------------------------
+    fig_ay, ax_ay = plt.subplots(figsize=(9, 7))
+
+    # --------------------------------------------------------
+    # Kanyarodási sugár: az adott sebesség összes célértéke
+    # --------------------------------------------------------
+    fig_R, ax_R = plt.subplots(figsize=(9, 7))
+
     for target in case["targets"]:
-        curve = target_curves[(case["V"], target)]
-        ax5.plot(
-            curve["ratio"],
-            np.where(curve["valid"], curve["ay"], np.nan),
-            linewidth=2.0,
-            label=f"{case['V']:.0f} km/h, SWA = {target * 15:.0f}°",
+        curve = target_curves[(V, target)]
+        label = f"SWA = {target * 15:.0f}°"
+
+        ay = np.where(
+            curve["valid"],
+            curve["ay"],
+            np.nan,
         )
+
+        ax_ay.plot(
+            curve["ratio"],
+            ay,
+            linewidth=2.0,
+            label=label,
+        )
+
         radius = np.where(
             curve["valid"] & (curve["R"] <= 15.0),
             curve["R"],
             np.nan,
         )
-        ax6.plot(
+
+        ax_R.plot(
             curve["ratio"],
             radius,
             linewidth=2.0,
-            label=f"{case['V']:.0f} km/h, SWA = {target * 15:.0f}°",
+            label=label,
         )
 
-ax5.set_xlim(-5.0, 5.0)
-ax5.set_xlabel(r"$\delta_F / \delta_R$ [-]")
-ax5.set_ylabel(r"$a_{y,\mathrm{driver}}$ [m/s²]")
-ax5.set_title("Kormányzási arány és a sofőr oldalgyorsulása")
-ax5.grid(True)
-ax5.legend()
-fig5.tight_layout()
+    # Oldalgyorsulás-ábra formázása
+    ax_ay.set_xlim(-5.0, 5.0)
+    ax_ay.set_xlabel(r"$\delta_F / \delta_R$ [-]")
+    ax_ay.set_ylabel(
+        r"$a_{y,\mathrm{sofőr}}$ [m/s$^2$]"
+    )
+    ax_ay.grid(True)
+    ax_ay.legend()
+    fig_ay.tight_layout()
 
-ax6.set_xlim(-5.0, 5.0)
-ax6.set_ylim(0.0, 15.0)
-ax6.set_xlabel(r"$\delta_F / \delta_R$ [-]")
-ax6.set_ylabel(r"$R$ [m]")
-ax6.set_title("Kormányzási arány és a kanyarodási sugár")
-ax6.grid(True)
-ax6.legend()
-fig6.tight_layout()
+    # Oldalgyorsulás-ábra mentése
+    fig_ay.savefig(
+        os.path.join(mappa, f"Figure_{sorszam}_din_a.svg"),
+        format="svg",
+    )
+
+    # Kanyarodásisugár-ábra formázása
+    ax_R.set_xlim(-1.5, 0.0)
+    ax_R.set_ylim(0.0, 15.0)
+    ax_R.set_xlabel(r"$\delta_F / \delta_R$ [-]")
+    ax_R.set_ylabel(r"$R$ [m]")
+    ax_R.grid(True)
+    ax_R.legend()
+    fig_R.tight_layout()
+
+    # Kanyarodásisugár-ábra mentése
+    fig_R.savefig(
+        os.path.join(mappa, f"Figure_{sorszam}_din_R.svg"),
+        format="svg",
+    )
 
 plt.show()

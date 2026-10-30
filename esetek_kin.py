@@ -127,7 +127,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
   x_axis = x_grid[0]
   y_axis = y_grid[:, 0]
   handles = [
-      Patch(facecolor="gray", alpha=0.6, label="Számolt |$a_{y,\mathrm{driver}}$|")
+      Patch(facecolor="gray", alpha=0.6, label="Számolt |$a_{y,\mathrm{sofőr}}$|")
   ]
 
   if x_axis[0] > x_axis[-1]:
@@ -431,7 +431,7 @@ if __name__ == '__main__':
         res2[-5/15]['ay'],
         'c-',
         linewidth=3.5,
-        label='SWA = -5° ($\delta$=-0,33°)',
+        label='SWA = -5° ($\delta$=-0.33°)',
     )
   if -10/15 in res2:
     ax2.plot(
@@ -440,7 +440,7 @@ if __name__ == '__main__':
         res2[-10/15]['ay'],
         'g-',
         linewidth=3.5,
-        label='SWA = -10° ($\delta$=-0,67°)',
+        label='SWA = -10° ($\delta$=-0.67°)',
     )
     ax2.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax2.set_ylabel('$\delta_R [°]$', labelpad=8)
@@ -477,7 +477,7 @@ if __name__ == '__main__':
         res3[-1/15]['ay'],
         'c-',
         linewidth=3.5,
-        label='SWA = -1° ($\delta$=-0,067°)',
+        label='SWA = -1° ($\delta$=-0.067°)',
     )
   if -5/15 in res3:
     ax3.plot(
@@ -486,7 +486,7 @@ if __name__ == '__main__':
         res3[-5/15]['ay'],
         'g-',
         linewidth=3.5,
-        label='SWA = -5° ($\delta$=-0,33°)',
+        label='SWA = -5° ($\delta$=-0.33°)',
     )
   ax3.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax3.set_ylabel('$\delta_R [°]$', labelpad=8)
@@ -523,7 +523,7 @@ if __name__ == '__main__':
         res4[-1/15]['ay'],
         'm-',
         linewidth=3.5,
-        label='SWA = -1° ($\delta$=-0,067°)',
+        label='SWA = -1° ($\delta$=-0.067°)',
     )
   ax4.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax4.set_ylabel('$\delta_R [°]$', labelpad=8)
@@ -625,7 +625,7 @@ if __name__ == '__main__':
         res2[-5/15]['ay'],
         'c-',
         linewidth=3.5,
-        label='SWA = -5° ($\delta$=-0,33°)',
+        label='SWA = -5° ($\delta$=-0.33°)',
     )
   if -10/15 in res2:
     ax2.plot(
@@ -634,7 +634,7 @@ if __name__ == '__main__':
         res2[-10/15]['ay'],
         'g-',
         linewidth=3.5,
-        label='SWA = -10° ($\delta$=-0,67°)',
+        label='SWA = -10° ($\delta$=-0.67°)',
     )
     ax2.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax2.set_ylabel('$\delta_R [°]$', labelpad=8)
@@ -680,7 +680,7 @@ if __name__ == '__main__':
         res3[-1/15]['ay'],
         'c-',
         linewidth=3.5,
-        label='SWA = -1° ($\delta$=-0,067°)',
+        label='SWA = -1° ($\delta$=-0.067°)',
     )
   if -5/15 in res3:
     ax3.plot(
@@ -689,7 +689,7 @@ if __name__ == '__main__':
         res3[-5/15]['ay'],
         'g-',
         linewidth=3.5,
-        label='SWA = -5° ($\delta$=-0,33°)',
+        label='SWA = -5° ($\delta$=-0.33°)',
     )
   ax3.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax3.set_ylabel('$\delta_R [°]$', labelpad=8)
@@ -735,7 +735,7 @@ if __name__ == '__main__':
         res4[-1/15]['ay'],
         'm-',
         linewidth=3.5,
-        label='SWA = -1° ($\delta$=-0,067°)',
+        label='SWA = -1° ($\delta$=-0.067°)',
     )
   ax4.set_xlabel('$\delta_F [°]$', labelpad=8)
   ax4.set_ylabel('$\delta_R [°]$', labelpad=8)
