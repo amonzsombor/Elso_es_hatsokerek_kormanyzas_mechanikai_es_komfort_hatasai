@@ -25,6 +25,32 @@ mpl.rcParams["pdf.use14corefonts"] = False
 # Alapértelmezett mentési formátum
 mpl.rcParams["savefig.format"] = "pdf"
 
+from matplotlib.ticker import MaxNLocator
+
+# Központi ábraformázás
+mpl.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 10,
+    "axes.labelsize": 10,
+    "axes.titlesize": 10,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 9,
+    "lines.linewidth": 1.5,
+    "savefig.bbox": "tight",
+    "savefig.pad_inches": 0.05,
+})
+
+def format_axes(ax):
+    ax.tick_params(axis="both", labelsize=10)
+
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=5))
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=5))
+
+    if hasattr(ax, "zaxis"):
+        ax.zaxis.set_major_locator(MaxNLocator(nbins=5))
+        ax.tick_params(axis="z", labelsize=10)
+
 # ==========================================
 # Geometriai paraméterek
 # ==========================================
@@ -431,7 +457,7 @@ if __name__ == '__main__':
   Z2 = np.abs(ay_d2)
   Z2[(meshgrid_R < 0) | (xP2 > 0)] = np.nan
 
-  fig2 = plt.figure(figsize=(9, 7))
+  fig2 = plt.figure(figsize=(6, 4.5))
   ax2 = fig2.add_subplot(111, projection='3d')
   surf2 = ax2.plot_surface(
       deg_F_grid,
@@ -463,6 +489,7 @@ if __name__ == '__main__':
   ax2.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax2.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
+  format_axes(ax2)
   ax2.legend(
       loc='upper left',
       bbox_to_anchor=(1.05, 1.0),
@@ -483,7 +510,7 @@ if __name__ == '__main__':
   Z3 = np.abs(ay_d3)
   Z3[xP3 > 0] = np.nan
 
-  fig3 = plt.figure(figsize=(9, 7))
+  fig3 = plt.figure(figsize=(6, 4.5))
   ax3 = fig3.add_subplot(111, projection='3d')
   surf3 = ax3.plot_surface(
       deg_F_grid,
@@ -516,6 +543,7 @@ if __name__ == '__main__':
   ax3.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax3.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax3.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
+  format_axes(ax3)
   ax3.legend(
       loc='upper left',
       bbox_to_anchor=(1.05, 1.0),
@@ -537,7 +565,7 @@ if __name__ == '__main__':
   Z4 = np.abs(ay_d4)
   Z4[xP4 > 0] = np.nan
 
-  fig4 = plt.figure(figsize=(9, 7))
+  fig4 = plt.figure(figsize=(6, 4.5))
   ax4 = fig4.add_subplot(111, projection='3d')
   surf4 = ax4.plot_surface(
       deg_F_grid,
@@ -561,6 +589,7 @@ if __name__ == '__main__':
   ax4.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax4.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
+  format_axes(ax4)
   ax4.legend(
       loc='upper left',
       bbox_to_anchor=(1.05, 1.0),
@@ -590,7 +619,7 @@ if __name__ == '__main__':
   )
 
 # Ábra létrehozása
-  fig1 = plt.figure(figsize=(9, 7))
+  fig1 = plt.figure(figsize=(6, 4.5))
   ax1 = fig1.add_subplot(111, projection="3d")
   ax1.view_init(elev=25, azim=120)
 
@@ -629,6 +658,7 @@ if __name__ == '__main__':
   ax1.set_zlabel("R [m]", labelpad=8)
   ax1.set_ylim(0, 25)
   ax1.set_zlim(0, r_plot_max)
+  format_axes(ax1)
   ax1.legend(
     loc='upper left',
     bbox_to_anchor=(1.05, 1.0),
@@ -647,7 +677,7 @@ if __name__ == '__main__':
   Z2 = np.abs(ay_d2)
   Z2[(meshgrid_R < 0) | (xP2 > 0)] = np.nan
 
-  fig2 = plt.figure(figsize=(9, 7))
+  fig2 = plt.figure(figsize=(6, 4.5))
   ax2 = fig2.add_subplot(111, projection='3d')
   surf2 = ax2.plot_surface(
       deg_F_grid,
@@ -685,6 +715,7 @@ if __name__ == '__main__':
   ax2.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax2.get_legend_handles_labels()
+  format_axes(ax2)
   ax2.legend(
     handles + comfort_handles2,
     labels + [handle.get_label() for handle in comfort_handles2],     loc='upper left',
@@ -706,7 +737,7 @@ if __name__ == '__main__':
   Z3 = np.abs(ay_d3)
   Z3[xP3 > 0] = np.nan
 
-  fig3 = plt.figure(figsize=(9, 7))
+  fig3 = plt.figure(figsize=(6, 4.5))
   ax3 = fig3.add_subplot(111, projection='3d')
   surf3 = ax3.plot_surface(
       deg_F_grid,
@@ -743,6 +774,7 @@ if __name__ == '__main__':
   ax3.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax3.set_zlabel(r" $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax3.get_legend_handles_labels()
+  format_axes(ax3)
   ax3.legend(
       handles + comfort_handles3,
       labels + [handle.get_label() for handle in comfort_handles3],     loc='upper left',
@@ -764,7 +796,7 @@ if __name__ == '__main__':
   Z4 = np.abs(ay_d4)
   Z4[xP4 > 0] = np.nan
 
-  fig4 = plt.figure(figsize=(9, 7))
+  fig4 = plt.figure(figsize=(6, 4.5))
   ax4 = fig4.add_subplot(111, projection='3d')
   surf4 = ax4.plot_surface(
       deg_F_grid,
@@ -792,6 +824,7 @@ if __name__ == '__main__':
   ax4.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax4.get_legend_handles_labels()
+  format_axes(ax4)
   ax4.legend(
       handles + comfort_handles4,
       labels + [handle.get_label() for handle in comfort_handles4],     loc='upper left',
@@ -821,7 +854,7 @@ esetek = [
 ]
 
 for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
-    fig5 = plt.figure(figsize=(9, 7))
+    fig5 = plt.figure(figsize=(6, 4.5))
     ax5 = fig5.add_subplot(111)
 
     for V, cel_d, eredmenyek in esetek:
@@ -847,6 +880,7 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
     ax5.set_xlim(-5.0, 5.0)
     ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
     ax5.set_ylabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
+    format_axes(ax5)
     ax5.grid(True)
     ax5.legend()
     plt.tight_layout()
@@ -863,7 +897,7 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
 # ----------------------------------------------------
 
 for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
-    fig6 = plt.figure(figsize=(9, 7))
+    fig6 = plt.figure(figsize=(6, 4.5))
     ax6 = fig6.add_subplot(111)
 
     for V, cel_d, eredmenyek in esetek:
@@ -893,6 +927,7 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
     ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
     ax6.set_ylabel(r'$R$ [m]')
     ax6.grid(True)
+    format_axes(ax6)
     ax6.legend()
     plt.tight_layout()
     fig6.savefig(

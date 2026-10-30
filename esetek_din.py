@@ -25,6 +25,31 @@ mpl.rcParams["pdf.use14corefonts"] = False
 # Alapértelmezett mentési formátum
 mpl.rcParams["savefig.format"] = "pdf"
 
+mpl.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "font.size": 10,
+    "axes.labelsize": 10,
+    "axes.titlesize": 10,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 9,
+    "lines.linewidth": 1.5,
+    "savefig.bbox": "tight",
+    "savefig.pad_inches": 0.05,
+})
+
+from matplotlib.ticker import MaxNLocator
+
+def format_axes(ax):
+    ax.tick_params(axis="both", labelsize=10)
+
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=5))
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=5))
+
+    if hasattr(ax, "zaxis"):
+        ax.zaxis.set_major_locator(MaxNLocator(nbins=5))
+        ax.tick_params(axis="z", labelsize=10)
+
 # ============================================================
 # 1. GEOMETRIA
 # ============================================================
@@ -547,7 +572,7 @@ else:
 # 13. FIGURE 1: DYNAMIC RADIUS SURFACE (10 KM/H)
 # ============================================================
 r_plot_max = 15.0
-fig1 = plt.figure(figsize=(9, 7))
+fig1 = plt.figure(figsize=(6, 4.5))
 ax1 = fig1.add_subplot(111, projection="3d")
 ax1.view_init(elev=25, azim=120)
 ax1.plot_surface(
@@ -577,6 +602,7 @@ ax1.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
 ax1.set_zlabel("R [m]", labelpad=8)
 ax1.set_ylim(0, 25)
 ax1.set_zlim(0, r_plot_max)
+format_axes(ax1)
 ax1.legend(         loc="upper left",   bbox_to_anchor=(1.05, 1.0),
         fontsize=8)
 plt.tight_layout()
@@ -609,7 +635,7 @@ def get_target_mask(
 # ============================================================
 # 18. 2. ÁBRA  50  km/h - ay
 # ============================================================
-fig2 = plt.figure(figsize=(9, 7))
+fig2 = plt.figure(figsize=(6, 4.5))
 ax2 = fig2.add_subplot(111,projection="3d")
 ax2.plot_surface(
     deg_F_grid,
@@ -644,6 +670,7 @@ ax2.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
         fontsize=8)
 ax2.set_xlim(-20, 0)
 ax2.set_ylim(-20, 10)
+format_axes(ax2)
 plt.tight_layout()
 
 
@@ -651,7 +678,7 @@ plt.tight_layout()
 # 19. 3. ÁBRA: 90 km/h - oldalgyorsulás
 # ============================================================
 
-fig3 = plt.figure(figsize=(9, 7))
+fig3 = plt.figure(figsize=(6, 4.5))
 ax3 = fig3.add_subplot(111, projection="3d")
 
 ax3.plot_surface(
@@ -689,14 +716,14 @@ ax3.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
         fontsize=8)
 ax3.set_xlim(-20, 0)
 ax3.set_ylim(-10, 10)
-
+format_axes(ax3)
 plt.tight_layout()
 
 # ============================================================
 # 19. 4. ÁBRA: 130 km/h - oldalgyorsulás
 # ============================================================
 
-fig4 = plt.figure(figsize=(9, 7))
+fig4 = plt.figure(figsize=(6, 4.5))
 ax4 = fig4.add_subplot(111, projection="3d")
 
 ax4.plot_surface(
@@ -734,7 +761,7 @@ ax4.legend(          loc="upper left",  bbox_to_anchor=(1.05, 1.0),
         fontsize=8)
 ax4.set_xlim(-20, 0)
 ax4.set_ylim(-10, 10)
-
+format_axes(ax4)
 plt.tight_layout()
 
 fig1.savefig(os.path.join(mappa, "Figure_1_din.pdf"), format="pdf",     bbox_inches="tight",
@@ -755,7 +782,7 @@ figure_cases = [
 ]
 
 for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2):
-    fig = plt.figure(figsize=(9, 7))
+    fig = plt.figure(figsize=(6, 4.5))
     ax = fig.add_subplot(111, projection="3d")
 
     ax.plot_surface(
@@ -788,7 +815,7 @@ for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2)
     ax.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
     ax.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
     ax.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
-
+    format_axes(ax)
     handles, labels = ax.get_legend_handles_labels()
 
     ax.legend(
@@ -824,12 +851,12 @@ for sorszam, case in enumerate(cases, start=1):
     # --------------------------------------------------------
     # Oldalgyorsulás: az adott sebesség összes célértéke
     # --------------------------------------------------------
-    fig_ay, ax_ay = plt.subplots(figsize=(9, 7))
+    fig_ay, ax_ay = plt.subplots(figsize=(6, 4.5))
 
     # --------------------------------------------------------
     # Kanyarodási sugár: az adott sebesség összes célértéke
     # --------------------------------------------------------
-    fig_R, ax_R = plt.subplots(figsize=(9, 7))
+    fig_R, ax_R = plt.subplots(figsize=(6, 4.5))
 
     for target in case["targets"]:
         curve = target_curves[(V, target)]
@@ -885,7 +912,7 @@ for sorszam, case in enumerate(cases, start=1):
     ax_R.grid(True)
     ax_R.legend()
     fig_R.tight_layout()
-
+    format_axes(ax_R)
     # Kanyarodásisugár-ábra mentése
     fig_R.savefig(
         os.path.join(mappa, f"Figure_{sorszam}_din_R.pdf"),
