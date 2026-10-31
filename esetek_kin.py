@@ -142,14 +142,14 @@ def ratio_grafikon_adatok(V_kmh, cel_d, csak_ellenfazis):
   )
 
   valid = (
-      (d_F_deg >= np.min(delta_F_deg))
-      & (d_F_deg <= np.max(delta_F_deg))
-      & (x_P <= 0.0)
-      & np.isfinite(ratio)
-      & np.isfinite(ay_driver)
-      & np.isfinite(R)
-      & (ratio >= -5.0)
-      & (ratio <= 5.0)
+        (d_F_deg >= -45.0)
+        & (d_F_deg <= 0.0)
+        & (x_P <= 0.0)
+        & np.isfinite(ratio)
+        & np.isfinite(ay_driver)
+        & np.isfinite(R)
+        & (ratio >= -5.0)
+        & (ratio <= 5.0)
   )
   if csak_ellenfazis:
     valid &= d_R_deg >= 0.0

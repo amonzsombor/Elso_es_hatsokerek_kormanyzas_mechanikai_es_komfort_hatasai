@@ -270,8 +270,8 @@ def calculate_target_curve(V_kmh, target_delta, only_counterphase):
         where=np.abs(d_R_deg) > 1e-12,
     )
     valid = (
-        (d_F_deg >= np.min(delta_F_deg))
-        & (d_F_deg <= np.max(delta_F_deg))
+        (d_F_deg >= -45.0)
+        & (d_F_deg <= 0.0)
         & (x_P <= 0.0)
         & np.isfinite(R)
     )
