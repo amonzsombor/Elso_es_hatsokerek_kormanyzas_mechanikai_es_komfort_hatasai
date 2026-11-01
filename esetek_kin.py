@@ -195,7 +195,7 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
             x_grid,
             y_grid,
             np.where(valid, comfort_surface, np.nan),
-            color=color,
+            color="gray",
             alpha=0.3,
             linewidth=0,
             rasterized=True,
@@ -322,7 +322,9 @@ def add_comfort_intersections(
                     [0],
                     color=swa_color,
                     marker=marker,
+                    markerfacecolor=swa_color,
                     markeredgecolor="black",
+                    markeredgewidth=1.5,
                     linestyle="None",
                     label=label,
                 )
@@ -351,6 +353,9 @@ def add_comfort_intersections(
                     [0],
                     [0],
                     color=swa_color,
+                    markerfacecolor=swa_color,
+                    markeredgecolor="black",
+                    markeredgewidth=1.5,
                     marker="o" if name == "nem NDRA" else "s",
                     linestyle="None",
                     label=(
@@ -775,7 +780,7 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z2,
-      color="lightyellow",
+      color="yellow",
       alpha=0.45,
       rcount=50,
       ccount=50,
@@ -820,7 +825,14 @@ if __name__ == '__main__':
   handles, labels = ax2.get_legend_handles_labels()
   format_axes(ax2)
   handles, labels = ax2.get_legend_handles_labels()
-
+  handles.append(
+        Patch(
+            facecolor="gray",
+            alpha=0.6,
+            label=r"Számolt $|a_{y,\mathrm{sofőr}}|$"
+        )
+  )
+  labels.append(r"Számolt $|a_{y,\mathrm{sofőr}}|$")
   ax2.legend(
         handles + comfort_intersection_handles2,
         labels + [
@@ -852,7 +864,7 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z3,
-      color="lightyellow",
+      color="yellow",
       alpha=0.45,
       rcount=50,
       ccount=50,
@@ -895,7 +907,14 @@ if __name__ == '__main__':
   handles, labels = ax3.get_legend_handles_labels()
   format_axes(ax3)
   handles, labels = ax3.get_legend_handles_labels()
-
+  handles.append(
+        Patch(
+            facecolor="gray",
+            alpha=0.6,
+            label=r"Számolt $|a_{y,\mathrm{sofőr}}|$"
+        )
+  )
+  labels.append(r"Számolt $|a_{y,\mathrm{sofőr}}|$")
   ax3.legend(
         handles + comfort_intersection_handles3,
         labels + [
@@ -927,7 +946,7 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z4,
-      color="lightyellow",
+      color="yellow",
       alpha=0.45,
       rcount=50,
       ccount=50,
@@ -968,6 +987,14 @@ if __name__ == '__main__':
   ax4.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax4.get_legend_handles_labels()
+  handles.append(
+    Patch(
+        facecolor="gray",
+        alpha=0.6,
+        label=r"Számolt $|a_{y,\mathrm{sofőr}}|$"
+    )
+  )
+  labels.append(r"Számolt $|a_{y,\mathrm{sofőr}}|$")
   format_axes(ax4)
   ax4.legend(
       handles + comfort_intersection_handles4,

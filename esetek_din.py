@@ -306,7 +306,7 @@ def overlay_comfort_surfaces(
         Patch(
             facecolor="gray",
             alpha=0.6,
-            label=r"Számolt $|a_{y,\mathrm{sofőr}}|$ [m/s²]",
+            label=r"Számolt $|a_{y,\mathrm{sofőr}}|$",
         )
     ]
 
@@ -322,7 +322,7 @@ def overlay_comfort_surfaces(
             deg_F_grid,
             deg_R_grid,
             np.where(valid, comfort_surface, np.nan),
-            color="cyan" if marker == "o" else "orange",
+            color="gray",
             alpha=0.3,
             linewidth=0,
             rasterized=True,
@@ -803,7 +803,7 @@ for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2)
         deg_F_grid,
         deg_R_grid,
         surface,
-        color="lightyellow",
+        color="yellow",
         alpha=0.45,
         rcount=50,
         ccount=50,
