@@ -293,6 +293,7 @@ def calculate_target_curve(V_kmh, target_delta, only_counterphase):
     }
 
 
+
 def overlay_comfort_surfaces(
     ax, calculated, V_kmh, signed_R, side_slip,
     target_curves, targets, swa_colors
@@ -310,32 +311,43 @@ def overlay_comfort_surfaces(
         )
     ]
 
-    # Komfortfelületek megjelenítése
+    # --------------------------------------------------------
+    # 1. KOMFORTFELÜLETEK KIRAJZOLÁSA
+    # --------------------------------------------------------
     for label, model, marker in models:
+
         comfort_surface = model(
-            V_kmh / 3.6, signed_R, side_slip
+            V_kmh / 3.6,
+            signed_R,
+            side_slip
         ).a_opt
 
-        valid = np.isfinite(calculated) & np.isfinite(comfort_surface)
+        valid_surface = (
+            np.isfinite(calculated)
+            & np.isfinite(comfort_surface)
+        )
 
         ax.plot_surface(
             deg_F_grid,
             deg_R_grid,
-            np.where(valid, comfort_surface, np.nan),
+            np.where(valid_surface, comfort_surface, np.nan),
             color="gray",
             alpha=0.3,
             linewidth=0,
             rasterized=True,
         )
 
-    # Metszéspontok keresése minden SWA-görbén
+    # --------------------------------------------------------
+    # 2. METSZÉSPONTOK KERESÉSE MINDEN CÉLGÖRBÉN
+    # --------------------------------------------------------
     for target in targets:
+
         curve = target_curves[(V_kmh, target)]
         swa_color = swa_colors[target]
 
-        d_F = curve["d_F"]
-        d_R = curve["d_R"]
-        ay = curve["ay"]
+        d_F = np.asarray(curve["d_F"])
+        d_R = np.asarray(curve["d_R"])
+        ay = np.asarray(curve["ay"])
 
         valid_curve = (
             curve["valid"]
@@ -344,89 +356,320 @@ def overlay_comfort_surfaces(
             & np.isfinite(d_R)
         )
 
-        for label, model, marker in models:
-            # Komfortértékek kiszámítása az adott SWA-görbe mentén
-            signed_R_curve, side_slip_curve = radius_and_delta(
-                np.radians(d_F),
-                np.radians(d_R),
-                a,
-                b,
-            )
+        # Csak érvényes pontok megtartása
+        d_F = d_F[valid_curve]
+        d_R = d_R[valid_curve]
+        ay = ay[valid_curve]
 
-            comfort_curve = model(
+        # Rendezés a hátsó kormányszög szerint
+        order = np.argsort(d_R)
+
+        d_F = d_F[order]
+        d_R = d_R[order]
+        ay = ay[order]
+
+        # A célgörbe menti sugár és oldalkúszási szög
+        signed_R_curve, side_slip_curve = radius_and_delta(
+            np.radians(d_F),
+            np.radians(d_R),
+            a,
+            b,
+        )
+
+        # ----------------------------------------------------
+        # 3. KOMFORTÉRTÉKEK ÉS KÜLÖNBSÉG
+        # ----------------------------------------------------
+        for label, model, marker in models:
+
+            comfort = model(
                 V_kmh / 3.6,
                 signed_R_curve,
                 side_slip_curve,
             ).a_opt
 
-            difference = ay - comfort_curve
-            valid = valid_curve & np.isfinite(difference)
+            difference = ay - comfort
 
+            valid = (
+                np.isfinite(comfort)
+                & np.isfinite(difference)
+            )
+
+            # ------------------------------------------------
+            # 4. DIAGNOSZTIKA
+            # ------------------------------------------------
+            if np.any(valid):
+
+                valid_idx = np.flatnonzero(valid)
+
+                min_idx = valid_idx[
+                    np.argmin(np.abs(difference[valid]))
+                ]
+
+                print(
+                    f"\nV = {V_kmh:.0f} km/h, "
+                    f"SWA = {target * 15:.0f}°, {label}"
+                )
+
+                print(
+                    f"  Számított ay tartomány: "
+                    f"{np.min(ay[valid]):.3f} – "
+                    f"{np.max(ay[valid]):.3f} m/s²"
+                )
+
+                print(
+                    f"  Komfort tartomány: "
+                    f"{np.min(comfort[valid]):.3f} – "
+                    f"{np.max(comfort[valid]):.3f} m/s²"
+                )
+
+                print(
+                    f"  Különbség tartomány: "
+                    f"{np.min(difference[valid]):.3f} – "
+                    f"{np.max(difference[valid]):.3f} m/s²"
+                )
+
+                print(
+                    f"  Legkisebb abszolút eltérés: "
+                    f"{abs(difference[min_idx]):.6f} m/s²"
+                )
+
+            # ------------------------------------------------
+            # 5. VALÓDI METSZÉSPONTOK KERESÉSE
+            # ------------------------------------------------
             intersection_points = []
 
-            # Metszéspontok meghatározása előjelfordulás alapján
             for i in range(len(difference) - 1):
+
                 if not (valid[i] and valid[i + 1]):
                     continue
 
                 d1 = difference[i]
                 d2 = difference[i + 1]
 
-                if d1 * d2 > 0:
+                if d1 == 0:
+                    t = 0.0
+                elif d1 * d2 < 0:
+                    t = -d1 / (d2 - d1)
+                else:
                     continue
 
-                if np.isclose(d1, d2):
-                    continue
+                # Lineáris interpoláció
+                d_F_int = (
+                    d_F[i]
+                    + t * (d_F[i + 1] - d_F[i])
+                )
 
-                t = -d1 / (d2 - d1)
+                d_R_int = (
+                    d_R[i]
+                    + t * (d_R[i + 1] - d_R[i])
+                )
 
-                x = d_F[i] + t * (d_F[i + 1] - d_F[i])
-                y = d_R[i] + t * (d_R[i + 1] - d_R[i])
-                z = ay[i] + t * (ay[i + 1] - ay[i])
+                ay_int = (
+                    ay[i]
+                    + t * (ay[i + 1] - ay[i])
+                )
 
-                intersection_points.append((x, y, z))
+                comfort_int = (
+                    comfort[i]
+                    + t * (comfort[i + 1] - comfort[i])
+                )
 
-            # Metszéspontok kirajzolása
+                a_int = (ay_int + comfort_int) / 2.0
+
+                intersection_points.append(
+                    (a_int, d_F_int, d_R_int)
+                )
+
+            # ------------------------------------------------
+            # 6. VALÓDI METSZÉSPONTOK KIVÁLASZTÁSA
+            # ------------------------------------------------
             if intersection_points:
-                points = np.array(intersection_points)
+
+                best = min(
+                    intersection_points,
+                    key=lambda p: p[0]
+                )
+
+                a_min, dF_min, dR_min = best
+
+                print(
+                    f"  Valódi metszéspontok száma: "
+                    f"{len(intersection_points)}"
+                )
+
+                print(
+                    f"  Minimális metszéspont: "
+                    f"ay = {a_min:.3f} m/s², "
+                    f"dF = {dF_min:.3f}°, "
+                    f"dR = {dR_min:.3f}°"
+                )
 
                 ax.scatter(
-                    points[:, 0],
-                    points[:, 1],
-                    points[:, 2],
+                    dF_min,
+                    dR_min,
+                    a_min,
                     color=swa_color,
                     edgecolors="black",
-                    linewidths=0.8,
-                    s=75,
+                    linewidths=1.5,
+                    s=160,
                     marker=marker,
                     depthshade=False,
+                    zorder=10,
                 )
-
-                min_value = np.min(points[:, 2])
 
                 legend_label = (
-                    f"{label}; min = {min_value:.2f} m/s²"
+                    f"{label}; min = "
+                    f"{a_min:.2f} m/s²"
                 )
 
+            # ------------------------------------------------
+            # 7. HA NINCS METSZÉSPONT: MÁSODFOKÚ INTERPOLÁCIÓ
+            # ------------------------------------------------
             else:
-                legend_label = f"{label}: nincs metszés"
 
+                print("  Nincs valódi metszéspont.")
+
+                # Érvényes adatok kiválasztása
+                valid_idx = np.flatnonzero(valid)
+
+                dF_valid = d_F[valid]
+                dR_valid = d_R[valid]
+                ay_valid = ay[valid]
+                comfort_valid = comfort[valid]
+                diff_valid = difference[valid]
+
+                if len(dR_valid) == 0:
+                    print(
+                        "  Nem áll rendelkezésre elegendő "
+                        "érvényes adat a becsléshez."
+                    )
+
+                    legend_label = f"{label}: nincs becslés"
+
+                    handles.append(
+                        Line2D(
+                            [0],
+                            [0],
+                            color=swa_color,
+                            marker="D",
+                            linestyle="None",
+                            label=legend_label,
+                        )
+                    )
+                    continue
+
+                # A legkisebb abszolút eltérésű mintapont
+                i = np.argmin(np.abs(diff_valid))
+
+                dR_est = dR_valid[i]
+
+                # Másodfokú interpoláció a d_R szerint
+                if (
+                    0 < i < len(dR_valid) - 1
+                    and diff_valid[i - 1] * diff_valid[i + 1] > 0
+                ):
+
+                    x_local = dR_valid[i - 1:i + 2]
+                    y_local = diff_valid[i - 1:i + 2]
+
+                    coeff = np.polyfit(
+                        x_local,
+                        y_local,
+                        2
+                    )
+
+                    A, B, C = coeff
+
+                    megfelelő_görbület = (
+                        (diff_valid[i] > 0 and A > 0)
+                        or
+                        (diff_valid[i] < 0 and A < 0)
+                    )
+
+                    if abs(A) > 1e-12 and megfelelő_görbület:
+
+                        vertex = -B / (2 * A)
+
+                        if (
+                            x_local[0]
+                            <= vertex
+                            <= x_local[-1]
+                        ):
+                            dR_est = vertex
+
+                # A többi mennyiség lineáris interpolációja
+                dF_est = np.interp(
+                    dR_est,
+                    dR_valid,
+                    dF_valid
+                )
+
+                ay_est = np.interp(
+                    dR_est,
+                    dR_valid,
+                    ay_valid
+                )
+
+                comfort_est = np.interp(
+                    dR_est,
+                    dR_valid,
+                    comfort_valid
+                )
+
+                difference_est = ay_est - comfort_est
+
+                a_est = (
+                    ay_est + comfort_est
+                ) / 2.0
+
+                # Becsült pont megjelenítése
+                ax.scatter(
+                    dF_est,
+                    dR_est,
+                    a_est,
+                    color=swa_color,
+                    edgecolors="black",
+                    linewidths=1.5,
+                    s=160,
+                    marker=marker,
+                    depthshade=False,
+                    zorder=10,
+                )
+
+                legend_label = (
+                    f"{label}; "
+                    f"a ≈ {a_est:.2f} m/s²"
+                    "\n(interpolált becslés)"
+                )
+
+                print(
+                    f"  INTERPOLÁLT BECSLÉS | "
+                    f"a = {a_est:.3f} m/s² | "
+                    f"d_F = {dF_est:.3f}° | "
+                    f"d_R = {dR_est:.3f}° | "
+                    f"Eltérés = "
+                    f"{abs(difference_est):.6f} m/s²"
+                )
+
+            # ------------------------------------------------
+            # 8. JELMAGYARÁZAT
+            # ------------------------------------------------
             handles.append(
                 Line2D(
                     [0],
                     [0],
                     color=swa_color,
-                    marker=marker,
+                    marker=marker,  
                     markerfacecolor=swa_color,
                     markeredgecolor="black",
-                    markeredgewidth=0.8,
-                    markersize=8,
+                    markeredgewidth=1.5,
                     linestyle="None",
                     label=legend_label,
                 )
             )
 
     return handles
+
 
 # ============================================================
 # 9. A 4 ESET

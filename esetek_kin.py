@@ -204,6 +204,89 @@ def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
     return models
 
 
+def becsult_komfortmegoldas(d_F, d_R, ay, comfort):
+    """
+    Metszéspont hiányában megbecsüli a célgörbe legközelebbi
+    komfortpontját. A becslés a d_R szerinti lokális másodfokú
+    interpolációt használja, ha annak feltételei teljesülnek.
+    """
+
+    d_F = np.asarray(d_F, dtype=float)
+    d_R = np.asarray(d_R, dtype=float)
+    ay = np.asarray(ay, dtype=float)
+    comfort = np.asarray(comfort, dtype=float)
+
+    valid = (
+        np.isfinite(d_F)
+        & np.isfinite(d_R)
+        & np.isfinite(ay)
+        & np.isfinite(comfort)
+    )
+
+    d_F = d_F[valid]
+    d_R = d_R[valid]
+    ay = ay[valid]
+    comfort = comfort[valid]
+
+    if len(d_R) == 0:
+        return None
+
+    # Rendezés a hátsó kormányszög szerint
+    order = np.argsort(d_R)
+
+    d_F = d_F[order]
+    d_R = d_R[order]
+    ay = ay[order]
+    comfort = comfort[order]
+
+    difference = ay - comfort
+
+    # A legkisebb abszolút eltérésű mintapont
+    i = np.argmin(np.abs(difference))
+
+    dR_est = d_R[i]
+
+    # Másodfokú interpoláció, ha van két szomszédos pont
+    if (
+        0 < i < len(d_R) - 1
+        and difference[i - 1] * difference[i + 1] > 0
+    ):
+        x_local = d_R[i - 1:i + 2]
+        y_local = difference[i - 1:i + 2]
+
+        coeff = np.polyfit(x_local, y_local, 2)
+        A, B, C = coeff
+
+        # Pozitív különbségnél lokális minimum,
+        # negatív különbségnél lokális maximum szükséges.
+        megfelelő_görbület = (
+            (difference[i] > 0 and A > 0)
+            or (difference[i] < 0 and A < 0)
+        )
+
+        if abs(A) > 1e-12 and megfelelő_görbület:
+            vertex = -B / (2 * A)
+
+            if x_local[0] <= vertex <= x_local[-1]:
+                dR_est = vertex
+
+    # A többi mennyiség lineáris interpolációja
+    dF_est = np.interp(dR_est, d_R, d_F)
+    ay_est = np.interp(dR_est, d_R, ay)
+    comfort_est = np.interp(dR_est, d_R, comfort)
+
+    difference_est = ay_est - comfort_est
+
+    return {
+        "d_F": dF_est,
+        "d_R": dR_est,
+        "ay": ay_est,
+        "comfort": comfort_est,
+        "difference": difference_est,
+        "a_est": (ay_est + comfort_est) / 2.0,
+    }
+
+
 def add_comfort_intersections(
     ax, curve, V_kmh, target_swa, models, swa_color
 ):
@@ -254,6 +337,56 @@ def add_comfort_intersections(
             np.isfinite(comfort)
             & np.isfinite(difference)
         )
+
+        # Diagnosztika: a számított és komfortgyorsulás tartománya
+        valid_diag = valid_model
+
+        if np.any(valid_diag):
+
+            ay_valid = ay[valid_diag]
+            comfort_valid = comfort[valid_diag]
+            diff_valid = difference[valid_diag]
+
+            min_abs_idx = np.argmin(np.abs(diff_valid))
+
+            print(
+                f"\n--- DIAGNOSZTIKA | "
+                f"V = {V_kmh:.0f} km/h | "
+                f"SWA = {target_swa:.0f}° | {name} ---"
+            )
+
+            print(
+                f"Számított |ay| tartománya: "
+                f"{np.min(ay_valid):.3f} – "
+                f"{np.max(ay_valid):.3f} m/s²"
+            )
+
+            print(
+                f"Komfortérték tartománya: "
+                f"{np.min(comfort_valid):.3f} – "
+                f"{np.max(comfort_valid):.3f} m/s²"
+            )
+
+            print(
+                f"Különbség tartománya (ay - komfort): "
+                f"{np.min(diff_valid):.3f} – "
+                f"{np.max(diff_valid):.3f} m/s²"
+            )
+
+            print(
+                f"Legkisebb abszolút eltérés: "
+                f"{abs(diff_valid[min_abs_idx]):.6f} m/s²"
+            )
+
+            print(
+                f"Ehhez tartozó ay: "
+                f"{ay_valid[min_abs_idx]:.3f} m/s²"
+            )
+
+            print(
+                f"Ehhez tartozó komfortérték: "
+                f"{comfort_valid[min_abs_idx]:.3f} m/s²"
+            )
 
         # Az összes megtalált metszéspont tárolása
         intersections = []
@@ -340,30 +473,76 @@ def add_comfort_intersections(
                 f"Összes talált metszés: {len(intersections)}"
             )
 
+
         else:
 
             print(
                 f"V = {V_kmh:.0f} km/h | "
                 f"SWA = {target_swa:.0f}° | "
-                f"{name}: nincs metszéspont."
+                f"{name}: nincs valódi metszéspont."
             )
 
-            handles.append(
-                Line2D(
-                    [0],
-                    [0],
-                    color=swa_color,
-                    markerfacecolor=swa_color,
-                    markeredgecolor="black",
-                    markeredgewidth=1.5,
-                    marker="o" if name == "nem NDRA" else "s",
-                    linestyle="None",
-                    label=(
-                        rf"$a_{{\mathrm{{komfort,\ {name}}}}}$: "
-                        "nincs metszés"
-                    ),
-                )
+            estimate = becsult_komfortmegoldas(
+                d_F,
+                d_R,
+                ay,
+                comfort
             )
+
+            if estimate is not None:
+
+                dF_est = estimate["d_F"]
+                dR_est = estimate["d_R"]
+                a_est = estimate["a_est"]
+                error = abs(estimate["difference"])
+
+                marker = "o" if name == "nem NDRA" else "s"
+
+                ax.scatter(
+                    dF_est,
+                    dR_est,
+                    a_est,
+                    color=swa_color,
+                    edgecolors="black",
+                    linewidths=1.5,
+                    s=160,
+                    marker=marker,
+                    depthshade=False,
+                    zorder=10,
+                )
+
+                label = (
+                    rf"$a_{{\mathrm{{komfort,\ {name}}}}}"
+                    rf"\approx {a_est:.2f}\ \mathrm{{m/s^2}}$"
+                    "\n(interpolált becslés)"
+                )
+
+                handles.append(
+                    Line2D(
+                        [0],
+                        [0],
+                        color=swa_color,
+                        marker=marker,
+                        markerfacecolor=swa_color,
+                        markeredgecolor="black",
+                        markeredgewidth=1.5,
+                        linestyle="None",
+                        label=label,
+                    )
+                )
+
+                print(
+                    f"  INTERPOLÁLT BECSLÉS | "
+                    f"a = {a_est:.3f} m/s² | "
+                    f"d_F = {dF_est:.3f}° | "
+                    f"d_R = {dR_est:.3f}° | "
+                    f"Eltérés = {error:.6f} m/s²"
+                )
+
+            else:
+                print("  Nem áll rendelkezésre elegendő érvényes adat a becsléshez.")
+
+
 
     return handles
 
