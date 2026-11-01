@@ -805,7 +805,7 @@ if __name__ == '__main__':
                 curve["ay"],
                 color=color,
                 linewidth=3.5,
-                label=f"SWA = {target * 15:.0f}°",
+                label=rf"SWA = {target * 15.0:.0f}° ($\delta={target:.3f}°$)",
             )
 
             comfort_intersection_handles2.extend(
@@ -887,7 +887,7 @@ if __name__ == '__main__':
                 curve["ay"],
                 color=color,
                 linewidth=3.5,
-                label=f"SWA = {target * 15:.0f}°",
+                label=rf"SWA = {target * 15.0:.0f}° ($\delta={target:.3f}°$)",
             )
 
             comfort_intersection_handles3.extend(
@@ -969,7 +969,7 @@ if __name__ == '__main__':
             curve["ay"],
             color="m",
             linewidth=3.5,
-            label=f"SWA = {target * 15:.0f}°",
+            label=rf"SWA = {target * 15.0:.0f}° ($\delta={target:.3f}°$)",
         )
 
         comfort_intersection_handles4.extend(
