@@ -162,113 +162,207 @@ def ratio_grafikon_adatok(V_kmh, cel_d, csak_ellenfazis):
 
 
 def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
-  models = (
-      ("$a_{komfort}$ (nem NDRA)", an_optimal_noNDRA, "cyan"),
-      ("$a_{komfort}$ (NDRA)", an_optimal_NDRA, "orange"),
-  )
-  x_grid = np.degrees(meshgrid_F)
-  y_grid = np.degrees(meshgrid_R)
-  x_axis = x_grid[0]
-  y_axis = y_grid[:, 0]
-  handles = [
-      Patch(facecolor="gray", alpha=0.6, label="Számolt |$a_{y,\mathrm{sofőr}}$|")
-  ]
-
-  if x_axis[0] > x_axis[-1]:
-    x_axis = x_axis[::-1]
-    calculated_grid = calculated[:, ::-1]
-    x_reversed = True
-  else:
-    calculated_grid = calculated
-    x_reversed = False
-
-  for label, model, color in models:
-    comfort_surface = model(V_kmh / 3.6, signed_R, side_slip).a_opt
-    valid = np.isfinite(calculated) & np.isfinite(comfort_surface)
-    ax.plot_surface(
-        x_grid,
-        y_grid,
-        np.where(valid, comfort_surface, np.nan),
-        color=color,
-        alpha=0.3,
-        linewidth=0,
+    models = (
+        ("nem NDRA", an_optimal_noNDRA, "cyan"),
+        ("NDRA", an_optimal_NDRA, "orange"),
     )
-    difference = calculated - comfort_surface
-    if x_reversed:
-      difference = difference[:, ::-1]
-    valid_grid = valid[:, ::-1] if x_reversed else valid
-    masked_difference = np.ma.masked_where(~valid_grid, difference)
-    segments = contour_generator(
-        x=x_axis,
-        y=y_axis,
-        z=masked_difference,
-        corner_mask=False,
-    ).lines(0.0)
 
-    intersection_points = []
-    for points in segments:
-      if len(points) < 2:
-        continue
-      ix = np.clip(np.searchsorted(x_axis, points[:, 0]) - 1, 0, len(x_axis) - 2)
-      iy = np.clip(np.searchsorted(y_axis, points[:, 1]) - 1, 0, len(y_axis) - 2)
-      tx = (points[:, 0] - x_axis[ix]) / (x_axis[ix + 1] - x_axis[ix])
-      ty = (points[:, 1] - y_axis[iy]) / (y_axis[iy + 1] - y_axis[iy])
-      z00 = calculated_grid[iy, ix]
-      z10 = calculated_grid[iy, ix + 1]
-      z01 = calculated_grid[iy + 1, ix]
-      z11 = calculated_grid[iy + 1, ix + 1]
-      z_values = (
-          (1 - ty) * ((1 - tx) * z00 + tx * z10)
-          + ty * ((1 - tx) * z01 + tx * z11)
-      )
-      ax.plot(points[:, 0], points[:, 1], z_values, color=color, linewidth=2.8)
-      finite_points = np.isfinite(z_values)
-      if finite_points.any():
-        intersection_points.append(
-            (points[finite_points], z_values[finite_points])
+    x_grid = np.degrees(meshgrid_F)
+    y_grid = np.degrees(meshgrid_R)
+
+    handles = [
+        Patch(
+            facecolor="gray",
+            alpha=0.6,
+            label=r"Számolt $|a_{y,\mathrm{sofőr}}|$"
+        )
+    ]
+
+    # A két komfortfelület kirajzolása
+    for name, model, color in models:
+        comfort_surface = model(
+            V_kmh / 3.6,
+            signed_R,
+            side_slip
+        ).a_opt
+
+        valid = (
+            np.isfinite(calculated)
+            & np.isfinite(comfort_surface)
         )
 
-    if intersection_points:
-      minimum = min(
-          (
-              (float(z), float(point[0]), float(point[1]))
-              for points, z_values in intersection_points
-              for point, z in zip(points, z_values)
-          ),
-          key=lambda point: point[0],
-      )
-      ax.scatter(
-          minimum[1],
-          minimum[2],
-          minimum[0],
-          color=color,
-          edgecolors="black",
-          linewidths=0.8,
-          s=75,
-          depthshade=False,
-      )
-      handles.append(
-          Line2D(
-              [0],
-              [0],
-              color=color,
-              marker="o",
-              markeredgecolor="black",
-              label=f"{label} min = {minimum[0]:.2f} m/s²",
-          )
-      )
-    else:
-      handles.append(
-          Line2D(
-              [0],
-              [0],
-              color=color,
-              linestyle="--",
-              label=f"{label}: -",
-          )
-      )
+        ax.plot_surface(
+            x_grid,
+            y_grid,
+            np.where(valid, comfort_surface, np.nan),
+            color=color,
+            alpha=0.3,
+            linewidth=0,
+            rasterized=True,
+        )
 
-  return handles
+    return models
+
+
+def add_comfort_intersections(
+    ax, curve, V_kmh, target_swa, models, swa_color
+):
+    d_F = np.asarray(curve["d_F"])
+    d_R = np.asarray(curve["d_R"])
+    ay = np.asarray(curve["ay"])
+
+    valid = (
+        np.isfinite(d_F)
+        & np.isfinite(d_R)
+        & np.isfinite(ay)
+    )
+
+    # Csak érvényes pontok megtartása
+    d_F = d_F[valid]
+    d_R = d_R[valid]
+    ay = ay[valid]
+
+    # A pontok rendezése a hátsó kormányszög szerint.
+    # Így a görbe mentén egymást követő pontokat vizsgáljuk.
+    order = np.argsort(d_R)
+
+    d_F = d_F[order]
+    d_R = d_R[order]
+    ay = ay[order]
+
+    # Geometriai mennyiségek a célgörbe mentén
+    signed_R_curve, side_slip_curve = radius_and_delta(
+        np.radians(d_F),
+        np.radians(d_R),
+        a,
+        b
+    )
+
+    handles = []
+
+    for name, model, color in models:
+
+        comfort = model(
+            V_kmh / 3.6,
+            signed_R_curve,
+            side_slip_curve
+        ).a_opt
+
+        difference = ay - comfort
+
+        valid_model = (
+            np.isfinite(comfort)
+            & np.isfinite(difference)
+        )
+
+        # Az összes megtalált metszéspont tárolása
+        intersections = []
+
+        for i in range(len(difference) - 1):
+
+            if not (valid_model[i] and valid_model[i + 1]):
+                continue
+
+            d0 = difference[i]
+            d1 = difference[i + 1]
+
+            # Metszéspont keresése előjelváltás alapján
+            if d0 == 0:
+                t = 0.0
+            elif d0 * d1 < 0:
+                t = d0 / (d0 - d1)
+            else:
+                continue
+
+            # Interpoláció
+            dF_int = d_F[i] + t * (d_F[i + 1] - d_F[i])
+            dR_int = d_R[i] + t * (d_R[i + 1] - d_R[i])
+
+            ay_int = ay[i] + t * (ay[i + 1] - ay[i])
+            comfort_int = (
+                comfort[i] + t * (comfort[i + 1] - comfort[i])
+            )
+
+            a_int = (ay_int + comfort_int) / 2.0
+
+            intersections.append(
+                (a_int, dF_int, dR_int)
+            )
+
+        if intersections:
+
+            # A legkisebb komfortgyorsulású metszéspont kiválasztása
+            best = min(intersections, key=lambda p: p[0])
+
+            a_min, dF_min, dR_min = best
+
+            marker = "o" if name == "nem NDRA" else "s"
+
+            ax.scatter(
+                dF_min,
+                dR_min,
+                a_min,
+                color=swa_color,
+                edgecolors="black",
+                linewidths=1.5,
+                s=160,
+                marker=marker,
+                depthshade=False,
+                zorder=10,
+            )
+
+            label = (
+                rf"$a_{{\mathrm{{komfort,\ {name},\ "
+                rf"SWA={target_swa:.0f}^\circ}}}}"
+                rf"={a_min:.2f}\ \mathrm{{m/s^2}}$"
+            )
+
+            handles.append(
+                Line2D(
+                    [0],
+                    [0],
+                    color=swa_color,
+                    marker=marker,
+                    markeredgecolor="black",
+                    linestyle="None",
+                    label=label,
+                )
+            )
+
+            print(
+                f"V = {V_kmh:.0f} km/h | "
+                f"SWA = {target_swa:.0f}° | "
+                f"{name} | "
+                f"Minimum metszéspont: {a_min:.3f} m/s² | "
+                f"d_F = {dF_min:.3f}° | "
+                f"d_R = {dR_min:.3f}° | "
+                f"Összes talált metszés: {len(intersections)}"
+            )
+
+        else:
+
+            print(
+                f"V = {V_kmh:.0f} km/h | "
+                f"SWA = {target_swa:.0f}° | "
+                f"{name}: nincs metszéspont."
+            )
+
+            handles.append(
+                Line2D(
+                    [0],
+                    [0],
+                    color=swa_color,
+                    marker="o" if name == "nem NDRA" else "s",
+                    linestyle="None",
+                    label=(
+                        rf"$a_{{\mathrm{{komfort,\ {name},\ "
+                        rf"SWA={target_swa:.0f}^\circ}}}}$: "
+                        "nincs metszés"
+                    ),
+                )
+            )
+
+    return handles
 
 
 # ==========================================
@@ -683,47 +777,64 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z2,
-      cmap='plasma',
-      alpha=0.75,
+      color="lightyellow",
+      alpha=0.45,
       rcount=50,
       ccount=50,
       rasterized=True
   )
   signed_R, side_slip = radius_and_delta(meshgrid_F, meshgrid_R, a, b)
-  comfort_handles2 = overlay_comfort_surfaces(
-      ax2, Z2, 50, signed_R, side_slip
-  )
-  if -5/15 in res2:
-    ax2.plot(
-        res2[-5/15]['d_F'],
-        res2[-5/15]['d_R'],
-        res2[-5/15]['ay'],
-        'c-',
-        linewidth=3.5,
-        label='SWA = -5° (' r"$\delta$=-0.33°)",
+
+  comfort_models2 = overlay_comfort_surfaces(
+        ax2, Z2, 50, signed_R, side_slip
     )
-  if -10/15 in res2:
-    ax2.plot(
-        res2[-10/15]['d_F'],
-        res2[-10/15]['d_R'],
-        res2[-10/15]['ay'],
-        'g-',
-        linewidth=3.5,
-        label='SWA = -10° (' r"$\delta$=-0.67°)",
-    )
+
+  comfort_intersection_handles2 = []
+
+  for target, color in [(-5/15, "c"), (-10/15, "g")]:
+
+        if target in res2:
+            curve = res2[target]
+
+            ax2.plot(
+                curve["d_F"],
+                curve["d_R"],
+                curve["ay"],
+                color=color,
+                linewidth=3.5,
+                label=f"SWA = {target * 15:.0f}°",
+            )
+
+            comfort_intersection_handles2.extend(
+                add_comfort_intersections(
+                    ax2,
+                    curve,
+                    50,
+                    target * 15,
+                    comfort_models2,
+                    color,
+                )
+            )
+
   ax2.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax2.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax2.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax2.get_legend_handles_labels()
   format_axes(ax2)
+  handles, labels = ax2.get_legend_handles_labels()
+
   ax2.legend(
-    handles + comfort_handles2,
-    labels + [handle.get_label() for handle in comfort_handles2],     loc='upper left',
-    bbox_to_anchor=(1.20, 1.0),
-    fontsize=10
-)
-  ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
-  ax2.set_ylim(-20, 10)  # delta_R: -20° és 10° között
+        handles + comfort_intersection_handles2,
+        labels + [
+            handle.get_label()
+            for handle in comfort_intersection_handles2
+        ],
+        loc="upper left",
+        bbox_to_anchor=(1.20, 1.0),
+        fontsize=9
+  )
+  ax2.set_xlim(-5, 0)   
+  ax2.set_ylim(-2.5, 2.5)  
   plt.tight_layout()
   fig2.savefig(os.path.join(mappa, "Figure_2_kin_kom.pdf"),
              format="pdf",     bbox_inches="tight")
@@ -743,46 +854,62 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z3,
-      cmap='magma',
-      alpha=0.75,
+      color="lightyellow",
+      alpha=0.45,
       rcount=50,
       ccount=50,
       rasterized=True
   )
-  comfort_handles3 = overlay_comfort_surfaces(
-      ax3, Z3, 90, signed_R, side_slip
+  comfort_models3 = overlay_comfort_surfaces(
+        ax3, Z3, 90, signed_R, side_slip
   )
-  if -1/15 in res3:
-    ax3.plot(
-        res3[-1/15]['d_F'],
-        res3[-1/15]['d_R'],
-        res3[-1/15]['ay'],
-        'c-',
-        linewidth=3.5,
-        label='SWA = -1° (' r"$\delta$=-0.067°)",
-    )
-  if -5/15 in res3:
-    ax3.plot(
-        res3[-5/15]['d_F'],
-        res3[-5/15]['d_R'],
-        res3[-5/15]['ay'],
-        'g-',
-        linewidth=3.5,
-        label='SWA = -5° (' r"$\delta$=-0.33°)",
-    )
+
+  comfort_intersection_handles3 = []
+
+  for target, color in [(-1/15, "c"), (-5/15, "g")]:
+
+        if target in res3:
+            curve = res3[target]
+
+            ax3.plot(
+                curve["d_F"],
+                curve["d_R"],
+                curve["ay"],
+                color=color,
+                linewidth=3.5,
+                label=f"SWA = {target * 15:.0f}°",
+            )
+
+            comfort_intersection_handles3.extend(
+                add_comfort_intersections(
+                    ax3,
+                    curve,
+                    90,
+                    target * 15,
+                    comfort_models3,
+                    color,
+                )
+            )
+
   ax3.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax3.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax3.set_zlabel(r" $|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax3.get_legend_handles_labels()
   format_axes(ax3)
+  handles, labels = ax3.get_legend_handles_labels()
+
   ax3.legend(
-      handles + comfort_handles3,
-      labels + [handle.get_label() for handle in comfort_handles3],     loc='upper left',
-      bbox_to_anchor=(1.20, 1.0),
-      fontsize=10
-)
-  ax3.set_xlim(-20, 0)
-  ax3.set_ylim(-20, 10)
+        handles + comfort_intersection_handles3,
+        labels + [
+            handle.get_label()
+            for handle in comfort_intersection_handles3
+        ],
+        loc="upper left",
+        bbox_to_anchor=(1.20, 1.0),
+        fontsize=9
+    )
+  ax3.set_xlim(-5, 0)
+  ax3.set_ylim(-2.5, 2.5)
   plt.tight_layout()
   fig3.savefig(os.path.join(mappa, "Figure_3_kin_kom.pdf"),
              format="pdf",     bbox_inches="tight")
@@ -802,37 +929,57 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z4,
-      cmap='magma',
-      alpha=0.75,
+      color="lightyellow",
+      alpha=0.45,
       rcount=50,
       ccount=50,
       rasterized=True
   )
-  comfort_handles4 = overlay_comfort_surfaces(
-      ax4, Z4, 130, signed_R, side_slip
-  )
-  if -1/15 in res4:
-    ax4.plot(
-        res4[-1/15]['d_F'],
-        res4[-1/15]['d_R'],
-        res4[-1/15]['ay'],
-        'm-',
-        linewidth=3.5,
-        label='SWA = -1° (' r"$\delta$=-0.067°)",
+  comfort_models4 = overlay_comfort_surfaces(
+        ax4, Z4, 130, signed_R, side_slip
     )
+
+  comfort_intersection_handles4 = []
+
+  target = -1/15
+
+  if target in res4:
+        curve = res4[target]
+
+        ax4.plot(
+            curve["d_F"],
+            curve["d_R"],
+            curve["ay"],
+            color="m",
+            linewidth=3.5,
+            label=f"SWA = {target * 15:.0f}°",
+        )
+
+        comfort_intersection_handles4.extend(
+            add_comfort_intersections(
+                ax4,
+                curve,
+                130,
+                target * 15,
+                comfort_models4,
+                "m",
+            )
+        )
+
   ax4.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
   ax4.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
   ax4.set_zlabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]", labelpad=8)
   handles, labels = ax4.get_legend_handles_labels()
   format_axes(ax4)
   ax4.legend(
-      handles + comfort_handles4,
-      labels + [handle.get_label() for handle in comfort_handles4],     loc='upper left',
+      handles + comfort_intersection_handles4,
+      labels + [handle.get_label() for handle in comfort_intersection_handles4],
+      loc="upper left",
       bbox_to_anchor=(1.20, 1.0),
       fontsize=10
 )
-  ax4.set_xlim(-20, 0)
-  ax4.set_ylim(-20, 10)
+  ax4.set_xlim(-5, 0)
+  ax4.set_ylim(-2.5, 2.5)
   plt.tight_layout()
   fig4.savefig(os.path.join(mappa, "Figure_4_kin_kom.pdf"),
              format="pdf",     bbox_inches="tight")
