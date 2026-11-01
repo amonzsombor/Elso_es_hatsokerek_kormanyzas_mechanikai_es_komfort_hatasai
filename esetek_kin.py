@@ -312,8 +312,7 @@ def add_comfort_intersections(
             )
 
             label = (
-                rf"$a_{{\mathrm{{komfort,\ {name},\ "
-                rf"SWA={target_swa:.0f}^\circ}}}}"
+                rf"$a_{{\mathrm{{komfort,\ {name}}}}}"
                 rf"={a_min:.2f}\ \mathrm{{m/s^2}}$"
             )
 
@@ -355,8 +354,7 @@ def add_comfort_intersections(
                     marker="o" if name == "nem NDRA" else "s",
                     linestyle="None",
                     label=(
-                        rf"$a_{{\mathrm{{komfort,\ {name},\ "
-                        rf"SWA={target_swa:.0f}^\circ}}}}$: "
+                        rf"$a_{{\mathrm{{komfort,\ {name}}}}}$: "
                         "nincs metszés"
                     ),
                 )
