@@ -293,126 +293,140 @@ def calculate_target_curve(V_kmh, target_delta, only_counterphase):
     }
 
 
-def overlay_comfort_surfaces(ax, calculated, V_kmh, signed_R, side_slip):
+def overlay_comfort_surfaces(
+    ax, calculated, V_kmh, signed_R, side_slip,
+    target_curves, targets, swa_colors
+):
     models = (
-        (r"$a_{komfort}$ (nem NDRA)", an_optimal_noNDRA, "cyan"),
-        (r"$a_{komfort}$ (NDRA)", an_optimal_NDRA, "orange"),
+        (r"$a_{komfort}$ (nem NDRA)", an_optimal_noNDRA, "o"),
+        (r"$a_{komfort}$ (NDRA)", an_optimal_NDRA, "s"),
     )
-    x_grid = deg_F_grid
-    y_grid = deg_R_grid
-    x_axis = x_grid[0]
-    y_axis = y_grid[:, 0]
+
     handles = [
-        Patch(facecolor="gray", alpha=0.6, label=r"Számolt $|a_{y,\mathrm{sofőr}}|$ [m/s²]")
+        Patch(
+            facecolor="gray",
+            alpha=0.6,
+            label=r"Számolt $|a_{y,\mathrm{sofőr}}|$ [m/s²]",
+        )
     ]
 
-    if x_axis[0] > x_axis[-1]:
-        x_axis = x_axis[::-1]
-        calculated_grid = calculated[:, ::-1]
-        x_reversed = True
-    else:
-        calculated_grid = calculated
-        x_reversed = False
+    # Komfortfelületek megjelenítése
+    for label, model, marker in models:
+        comfort_surface = model(
+            V_kmh / 3.6, signed_R, side_slip
+        ).a_opt
 
-    for label, model, color in models:
-        comfort_surface = model(V_kmh / 3.6, signed_R, side_slip).a_opt
         valid = np.isfinite(calculated) & np.isfinite(comfort_surface)
+
         ax.plot_surface(
-            x_grid,
-            y_grid,
+            deg_F_grid,
+            deg_R_grid,
             np.where(valid, comfort_surface, np.nan),
-            color=color,
+            color="cyan" if marker == "o" else "orange",
             alpha=0.3,
             linewidth=0,
             rasterized=True,
         )
-        difference = calculated - comfort_surface
-        if x_reversed:
-            difference = difference[:, ::-1]
-        valid_grid = valid[:, ::-1] if x_reversed else valid
-        masked_difference = np.ma.masked_where(~valid_grid, difference)
-        segments = contour_generator(
-            x=x_axis,
-            y=y_axis,
-            z=masked_difference,
-            corner_mask=False,
-        ).lines(0.0)
 
-        intersection_points = []
-        for points in segments:
-            if len(points) < 2:
-                continue
-            ix = np.clip(
-                np.searchsorted(x_axis, points[:, 0]) - 1, 0, len(x_axis) - 2
+    # Metszéspontok keresése minden SWA-görbén
+    for target in targets:
+        curve = target_curves[(V_kmh, target)]
+        swa_color = swa_colors[target]
+
+        d_F = curve["d_F"]
+        d_R = curve["d_R"]
+        ay = curve["ay"]
+
+        valid_curve = (
+            curve["valid"]
+            & np.isfinite(ay)
+            & np.isfinite(d_F)
+            & np.isfinite(d_R)
+        )
+
+        for label, model, marker in models:
+            # Komfortértékek kiszámítása az adott SWA-görbe mentén
+            signed_R_curve, side_slip_curve = radius_and_delta(
+                np.radians(d_F),
+                np.radians(d_R),
+                a,
+                b,
             )
-            iy = np.clip(
-                np.searchsorted(y_axis, points[:, 1]) - 1, 0, len(y_axis) - 2
-            )
-            tx = (points[:, 0] - x_axis[ix]) / (x_axis[ix + 1] - x_axis[ix])
-            ty = (points[:, 1] - y_axis[iy]) / (y_axis[iy + 1] - y_axis[iy])
-            z00 = calculated_grid[iy, ix]
-            z10 = calculated_grid[iy, ix + 1]
-            z01 = calculated_grid[iy + 1, ix]
-            z11 = calculated_grid[iy + 1, ix + 1]
-            z_values = (
-                (1 - ty) * ((1 - tx) * z00 + tx * z10)
-                + ty * ((1 - tx) * z01 + tx * z11)
-            )
-            ax.plot(
-                points[:, 0],
-                points[:, 1],
-                z_values,
-                color=color,
-                linewidth=2.8,
-            )
-            finite_points = np.isfinite(z_values)
-            if finite_points.any():
-                intersection_points.append(
-                    (points[finite_points], z_values[finite_points])
+
+            comfort_curve = model(
+                V_kmh / 3.6,
+                signed_R_curve,
+                side_slip_curve,
+            ).a_opt
+
+            difference = ay - comfort_curve
+            valid = valid_curve & np.isfinite(difference)
+
+            intersection_points = []
+
+            # Metszéspontok meghatározása előjelfordulás alapján
+            for i in range(len(difference) - 1):
+                if not (valid[i] and valid[i + 1]):
+                    continue
+
+                d1 = difference[i]
+                d2 = difference[i + 1]
+
+                if d1 * d2 > 0:
+                    continue
+
+                if np.isclose(d1, d2):
+                    continue
+
+                t = -d1 / (d2 - d1)
+
+                x = d_F[i] + t * (d_F[i + 1] - d_F[i])
+                y = d_R[i] + t * (d_R[i + 1] - d_R[i])
+                z = ay[i] + t * (ay[i + 1] - ay[i])
+
+                intersection_points.append((x, y, z))
+
+            # Metszéspontok kirajzolása
+            if intersection_points:
+                points = np.array(intersection_points)
+
+                ax.scatter(
+                    points[:, 0],
+                    points[:, 1],
+                    points[:, 2],
+                    color=swa_color,
+                    edgecolors="black",
+                    linewidths=0.8,
+                    s=75,
+                    marker=marker,
+                    depthshade=False,
                 )
 
-        if intersection_points:
-            minimum = min(
-                (
-                    (float(z), float(point[0]), float(point[1]))
-                    for points, z_values in intersection_points
-                    for point, z in zip(points, z_values)
-                ),
-                key=lambda point: point[0],
-            )
-            ax.scatter(
-                minimum[1],
-                minimum[2],
-                minimum[0],
-                color=color,
-                edgecolors="black",
-                linewidths=0.8,
-                s=75,
-                depthshade=False,
-            )
+                min_value = np.min(points[:, 2])
+
+                legend_label = (
+                    f"{label}; min = {min_value:.2f} m/s²"
+                )
+
+            else:
+                legend_label = f"{label}: nincs metszés"
+
             handles.append(
                 Line2D(
                     [0],
                     [0],
-                    color=color,
-                    marker="o",
+                    color=swa_color,
+                    marker=marker,
+                    markerfacecolor=swa_color,
                     markeredgecolor="black",
-                    label=f"{label} metszés; min = {minimum[0]:.2f} m/s²",
-                )
-            )
-        else:
-            handles.append(
-                Line2D(
-                    [0],
-                    [0],
-                    color=color,
-                    linestyle="--",
-                    label=f"{label}: nincs metszés",
+                    markeredgewidth=0.8,
+                    markersize=8,
+                    linestyle="None",
+                    label=legend_label,
                 )
             )
 
     return handles
-
 
 # ============================================================
 # 9. A 4 ESET
@@ -789,28 +803,39 @@ for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2)
         deg_F_grid,
         deg_R_grid,
         surface,
-        cmap=cmap,
-        alpha=0.75,
+        color="lightyellow",
+        alpha=0.45,
         rcount=50,
         ccount=50,
         rasterized=True
     )
 
-    comfort_handles = overlay_comfort_surfaces(
-        ax, surface, speed, signed_R, side_slip
-    )
+    swa_colors = {}
 
     for target in targets:
         curve = target_curves[(speed, target)]
         valid = curve["valid"]
 
-        ax.plot(
+        line, = ax.plot(
             np.where(valid, curve["d_F"], np.nan),
             np.where(valid, curve["d_R"], np.nan),
             np.where(valid, curve["ay"], np.nan),
             linewidth=3.5,
             label=rf"SWA = {target * 15.0:.0f}° ($\delta={target:.3f}°$)",
         )
+
+        swa_colors[target] = line.get_color()
+
+    comfort_handles = overlay_comfort_surfaces(
+        ax,
+        surface,
+        speed,
+        signed_R,
+        side_slip,
+        target_curves,
+        targets,
+        swa_colors,
+    )
 
     ax.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
     ax.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
@@ -826,8 +851,8 @@ for sorszam, (speed, surface, cmap, targets) in enumerate(figure_cases, start=2)
         fontsize=10
     )
 
-    ax.set_xlim(-20, 0)
-    ax.set_ylim(-20, 10)
+    ax.set_xlim(-5, 0)
+    ax.set_ylim(-2.5, 2.5)
 
     plt.tight_layout()
 
