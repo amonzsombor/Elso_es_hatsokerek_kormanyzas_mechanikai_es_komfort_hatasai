@@ -118,7 +118,9 @@ def gyorsulas_sofor(a_sx, a_sy, omega_z, X_d, Y_d):
   return ax_driver, ay_driver, a_total_driver
 
 
-def ratio_grafikon_adatok(V_kmh, cel_d, csak_ellenfazis):
+def ratio_grafikon_adatok(
+    V_kmh, cel_d, csak_ellenfazis=False, csak_azonosfazis=False
+):
   """Sűrű görbeadatokat számít a cél-delta és a kormányzási arány ábrázolásához."""
   d_R_deg = np.linspace(-25.0, 25.0, 20001)
   d_R = np.radians(d_R_deg)
@@ -151,8 +153,11 @@ def ratio_grafikon_adatok(V_kmh, cel_d, csak_ellenfazis):
         & (ratio >= -5.0)
         & (ratio <= 5.0)
   )
+
   if csak_ellenfazis:
     valid &= d_R_deg >= 0.0
+  elif csak_azonosfazis:
+    valid &= d_R_deg <= 0.0
 
   return (
       np.where(valid, ratio, np.nan),
@@ -1216,7 +1221,10 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
             continue
 
         ratio, ay, _ = ratio_grafikon_adatok(
-            V, cel_d, csak_ellenfazis=V in (10, 50)
+            V,
+            cel_d,
+            csak_ellenfazis=V in (10, 50),
+            csak_azonosfazis=V in (90, 130),
         )
 
         if not np.isfinite(ay).any():
@@ -1228,7 +1236,14 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
             linewidth=2.0,
             label=f'SWA = {cel_d * 15:.0f}°',
         )
-    ax5.set_xlim(-5.0, 5.0)
+
+    # Tengelybeállítások sebességenként
+    if V_kmh in (10, 50):
+        ax5.set_xlim(-5.0, 0)
+    elif V_kmh == 90:
+        ax5.set_xlim(0, 5.0)
+    elif V_kmh == 130:
+        ax5.set_xlim(0, 5.0)
     ax5.set_xlabel(r'$\delta_F / \delta_R$ [-]')
     ax5.set_ylabel(r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]")
     format_axes(ax5)
@@ -1243,7 +1258,6 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
 
 # ----------------------------------------------------
 # PLUSZ 2. GRAFIKONOK: delta_F / delta_R arány - kanyarodási sugár
-# R <= 15 m feltétellel
 # Külön diagram sebességenként
 # ----------------------------------------------------
 
@@ -1259,10 +1273,13 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
             continue
 
         ratio, _, R_vals = ratio_grafikon_adatok(
-            V, cel_d, csak_ellenfazis=V in (10, 50)
+            V,
+            cel_d,
+            csak_ellenfazis=V in (10, 50),
+            csak_azonosfazis=V in (90, 130),
         )
 
-        R_vals = np.where(R_vals <= 15.0, R_vals, np.nan)
+        R_vals = np.where(np.isfinite(R_vals), R_vals, np.nan)
 
         if not np.isfinite(R_vals).any():
             continue
@@ -1273,8 +1290,21 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
             linewidth=2.0,
             label=f'SWA = {cel_d * 15:.0f}°',
         )
-    ax6.set_xlim(-1.5, 0.0)
-    ax6.set_ylim(bottom=0.0, top=15.0)
+        ervenyes_R = np.isfinite(R_vals)
+
+    # Tengelybeállítások sebességenként
+    if V_kmh in (10, 50):
+        ax6.set_xlim(-2.0, 0)
+        ax6.set_ylim(0.0, 20.0)
+
+    elif V_kmh == 90:
+        ax6.set_xlim(0, 5.0)
+        ax6.set_ylim(400.0, 4000.0)  
+
+    elif V_kmh == 130:
+        ax6.set_xlim(0, 5.0)
+        ax6.set_ylim(2000.0, 4000.0) 
+
     ax6.set_xlabel(r'$\delta_F / \delta_R$ [-]')
     ax6.set_ylabel(r'$R$ [m]')
     ax6.grid(True)
