@@ -1144,7 +1144,7 @@ for sorszam, case in enumerate(cases, start=1):
         )
 
         radius = np.where(
-            curve["valid"] & (curve["R"] <= 15.0),
+            curve["valid"] & np.isfinite(curve["R"]),
             curve["R"],
             np.nan,
         )
@@ -1157,7 +1157,12 @@ for sorszam, case in enumerate(cases, start=1):
         )
 
     # Oldalgyorsulás-ábra formázása
-    ax_ay.set_xlim(-5.0, 5.0)
+    if V in (10.0, 50.0):
+        ax_ay.set_xlim(-5.0, 0.0)
+        ax_ay.set_ylim(0.0, 25.0)
+    elif V in (90.0, 130.0):
+        ax_ay.set_xlim(0.0, 5.0)
+        ax_ay.set_ylim(0.0, 1.5)
     ax_ay.set_xlabel(r"$\delta_F / \delta_R$ [-]")
     ax_ay.set_ylabel(
         r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]"
@@ -1173,8 +1178,18 @@ for sorszam, case in enumerate(cases, start=1):
     )
 
     # Kanyarodásisugár-ábra formázása
-    ax_R.set_xlim(-1.5, 0.0)
-    ax_R.set_ylim(0.0, 15.0)
+    # Tengelybeállítások sebességenként
+    if V in (10.0, 50.0):
+        ax_R.set_xlim(-2.0, 0.0)
+        ax_R.set_ylim(0.0, 20.0)
+
+    elif V == 90.0:
+        ax_R.set_xlim(0.0, 5.0)
+        ax_R.set_ylim(400.0, 4000.0)
+
+    elif V == 130.0:
+        ax_R.set_xlim(0.0, 5.0)
+        ax_R.set_ylim(2000.0, 4000.0)
     ax_R.set_xlabel(r"$\delta_F / \delta_R$ [-]")
     ax_R.set_ylabel(r"$R$ [m]")
     ax_R.grid(True)
