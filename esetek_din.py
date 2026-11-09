@@ -1160,9 +1160,12 @@ for sorszam, case in enumerate(cases, start=1):
     if V in (10.0, 50.0):
         ax_ay.set_xlim(-5.0, 0.0)
         ax_ay.set_ylim(0.0, 25.0)
-    elif V in (90.0, 130.0):
+    elif V == 90.0:
         ax_ay.set_xlim(0.0, 5.0)
-        ax_ay.set_ylim(0.0, 1.5)
+        ax_ay.set_ylim(0.0, 1.3)
+    elif V == 130.0:
+        ax_ay.set_xlim(0.0, 5.0)
+        ax_ay.set_ylim(0.0, 0.6)
     ax_ay.set_xlabel(r"$\delta_F / \delta_R$ [-]")
     ax_ay.set_ylabel(
         r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]"
