@@ -50,7 +50,72 @@ def format_axes(ax):
     if hasattr(ax, "zaxis"):
         ax.zaxis.set_major_locator(MaxNLocator(nbins=5))
         ax.tick_params(axis="z", labelsize=10)
+def felulnezet_abrak(
+    nev, X, Y, Z, cmap=None, color=None, alpha=0.75,
+    gorbek=None, xlim=None, ylim=None, zlabel=""
+):
+    fig_top = plt.figure(figsize=(6, 4.5))
+    ax_top = fig_top.add_subplot(111, projection="3d")
 
+    # Felület kirajzolása
+    if cmap is not None:
+        ax_top.plot_surface(
+            X, Y, Z,
+            cmap=cmap,
+            alpha=alpha,
+            rcount=50,
+            ccount=50,
+            rasterized=True
+        )
+    else:
+        ax_top.plot_surface(
+            X, Y, Z,
+            color=color,
+            alpha=alpha,
+            rcount=50,
+            ccount=50,
+            rasterized=True
+        )
+
+    # Célgörbék kirajzolása
+    if gorbek is not None:
+        for x, y, z, stilus in gorbek:
+            ax_top.plot(x, y, z, **stilus)
+
+    ax_top.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+    ax_top.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+    ax_top.set_zlabel(zlabel, labelpad=8)
+
+    if xlim is not None:
+        ax_top.set_xlim(*xlim)
+
+    if ylim is not None:
+        ax_top.set_ylim(*ylim)
+
+    # Felülnézeti kameraállás
+    ax_top.view_init(elev=90, azim=-90)
+    format_axes(ax_top)
+    ax_top.set_zticks([])
+ 
+
+    if gorbek is not None:
+        ax_top.legend(
+            loc="upper left",
+            bbox_to_anchor=(1.20, 1.0),
+            fontsize=10
+        )
+
+    fig_top.subplots_adjust(
+        left=0.05, right=0.85, bottom=0.12, top=0.92
+    )
+
+    fig_top.savefig(
+        os.path.join(mappa, nev),
+        format="pdf",
+        bbox_inches="tight"
+    )
+
+    return fig_top
 # ==========================================
 # Geometriai paraméterek
 # ==========================================
@@ -557,8 +622,8 @@ def add_comfort_intersections(
 # ==========================================
 
 # Rács a kormányszögek vizsgálatához
-delta_F_deg = -np.linspace(0.1, 45.0, 500)
-delta_R_deg = np.linspace(-25.0, 25.0, 500)
+delta_F_deg = -np.linspace(0.1, 45.0, 1000)
+delta_R_deg = np.linspace(-25.0, 25.0, 1000)
 DELTA_TOLERANCE_DEG = 0.005
 meshgrid_F, meshgrid_R = np.meshgrid(
     np.radians(delta_F_deg), np.radians(delta_R_deg)
@@ -566,7 +631,7 @@ meshgrid_F, meshgrid_R = np.meshgrid(
 
 
 def vizsgal_eset(
-    V_kmh, cel_deltak_deg, csak_ellenfazis=True, delta_tolerance_deg=0.2
+    V_kmh, cel_deltak_deg, csak_ellenfazis=True, delta_tolerance_deg=0.01
 ):
   """Adott sebességre és cél kormányszögekre elvégzi az optimálási vizsgálatot."""
   V_ms = V_kmh / 3.6
@@ -608,12 +673,24 @@ def vizsgal_eset(
 
     # A megfelelő indexek kiválasztása a rácsból
     idx = np.where(delta_mask)
+
     f_vals = np.degrees(meshgrid_F[idx])
     r_vals = np.degrees(meshgrid_R[idx])
+
     ay_vals = np.abs(ay_d[idx])
     R_vals = R[idx]
     xP_vals = x_P[idx]
     delta_vals = np.degrees(delta_veh[idx])
+
+    # A görbepontok rendezése a hátsó kormányszög szerint
+    order = np.argsort(r_vals)
+
+    f_vals = f_vals[order]
+    r_vals = r_vals[order]
+    ay_vals = ay_vals[order]
+    R_vals = R_vals[order]
+    xP_vals = xP_vals[order]
+    delta_vals = delta_vals[order]
 
     eredmenyek[cel_d] = {
         'd_F': f_vals,
@@ -626,6 +703,109 @@ def vizsgal_eset(
     }
 
   return eredmenyek
+
+def komfort_felulnezet(V_kmh, Z, eredmenyek, celok, fajlnev, ax_eredeti):
+    fig_top = plt.figure(figsize=(6, 4.5))
+    ax_top = fig_top.add_subplot(111, projection="3d")
+
+    # Számított oldalgyorsulás felülete
+    ax_top.plot_surface(
+        deg_F_grid,
+        deg_R_grid,
+        Z,
+        color="yellow",
+        alpha=0.45,
+        rcount=50,
+        ccount=50,
+        rasterized=True
+    )
+    # Tengelyhatárok átvétele a normál ábráról
+    ax_top.set_xlim(ax_eredeti.get_xlim())
+    ax_top.set_ylim(ax_eredeti.get_ylim())
+
+    # Komfortfelületek
+    models = overlay_comfort_surfaces(
+        ax_top, Z, V_kmh, signed_R, side_slip
+    )
+
+    intersection_handles = []
+
+    # Célgörbék és komfortmetszéspontok
+    for target, color in celok:
+        if target not in eredmenyek:
+            continue
+
+        curve = eredmenyek[target]
+
+        ax_top.plot(
+            curve["d_F"],
+            curve["d_R"],
+            curve["ay"],
+            color=color,
+            linewidth=3.5,
+            label=rf"SWA = {target * 15:.0f}°"
+        )
+
+        intersection_handles.extend(
+            add_comfort_intersections(
+                ax_top,
+                curve,
+                V_kmh,
+                target * 15,
+                models,
+                color
+            )
+        )
+
+    # Tengelyek és jelmagyarázat
+    ax_top.set_xlabel(r"$\delta_F$ [°]", labelpad=8)
+    ax_top.set_ylabel(r"$\delta_R$ [°]", labelpad=8)
+    ax_top.set_zlabel(
+        r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]",
+        labelpad=8
+    )
+
+    format_axes(ax_top)
+
+    handles, labels = ax_top.get_legend_handles_labels()
+
+    handles.append(
+        Patch(
+            facecolor="gray",
+            alpha=0.6,
+            label=r"Számolt $|a_{y,\mathrm{sofőr}}|$"
+        )
+    )
+    labels.append(r"Számolt $|a_{y,\mathrm{sofőr}}|$")
+
+    ax_top.legend(
+        handles + intersection_handles,
+        labels + [
+            handle.get_label()
+            for handle in intersection_handles
+        ],
+        loc="upper left",
+        bbox_to_anchor=(1.20, 1.0),
+        fontsize=9
+    )
+
+    ax_top.set_xlim(-2, 0)
+    ax_top.set_ylim(-2, 2)
+
+    # Felülnézeti kameraállás
+    ax_top.view_init(elev=90, azim=-90)
+    ax_top.set_zticks([])
+    fig_top.subplots_adjust(
+        left=0.05, right=0.85, bottom=0.12, top=0.92
+    )
+
+    fig_top.savefig(
+        os.path.join(mappa, fajlnev),
+        format="pdf",
+        bbox_inches="tight"
+    )
+
+    return fig_top
 
 if __name__ == '__main__':
   # ----------------------------------------------------
@@ -744,8 +924,8 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z2,
-      cmap='plasma',
-      alpha=0.75,
+      color="yellow",
+      alpha=0.45,
       rcount=50,
       ccount=50,    rasterized=True,
   )
@@ -776,12 +956,30 @@ if __name__ == '__main__':
       bbox_to_anchor=(1.20, 1.0),
       fontsize=10
   )
-  ax2.set_xlim(-20, 0)   # delta_F: -20° és 0° között
-  ax2.set_ylim(-10, 10)  # delta_R: -10° és 20° között
+  ax2.set_xlim(-2, 0)   # delta_F: -2° és 0° között
+  ax2.set_ylim(-2, 2)  # delta_R: -2° és 2° között
   fig2.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
   fig2.savefig(os.path.join(mappa, "Figure_2_kin.pdf"),
              format="pdf",     bbox_inches="tight")
-
+  felulnezet_abrak(
+          "Figure_2_kin_felulnezet.pdf",
+          deg_F_grid,
+          deg_R_grid,
+          Z2,
+          color="yellow",
+          alpha=0.45,
+          gorbek=[
+              (res2[-5/15]["d_F"], res2[-5/15]["d_R"],
+              res2[-5/15]["ay"],
+              {"color": "c", "linewidth": 3.5, "label": "SWA = -5°"}),
+              (res2[-10/15]["d_F"], res2[-10/15]["d_R"],
+              res2[-10/15]["ay"],
+              {"color": "g", "linewidth": 3.5, "label": "SWA = -10°"})
+          ],
+          xlim=(-2, 0),
+          ylim=(-2, 2),
+          zlabel=r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]"
+  )
   # 3. Grafikon: ay felület (90 km/h)
   u3 = 90 / 3.6
   d_v3, om3, v3, asx3, asy3, xP3, yP3, R3 = kinematika(
@@ -797,8 +995,8 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z3,
-      cmap='magma',
-      alpha=0.75,
+      color="yellow",
+      alpha=0.45,
       rcount=50,
       ccount=50,
       rasterized=True
@@ -830,12 +1028,30 @@ if __name__ == '__main__':
       bbox_to_anchor=(1.20, 1.0),
       fontsize=10
   )
-  ax3.set_xlim(-20, 0)   # delta_F: -20° és 0° között
-  ax3.set_ylim(-20, 10)  # delta_R: -10° és 20° között
+  ax3.set_xlim(-2, 0)   # delta_F: -2° és 0° között
+  ax3.set_ylim(-2, 2)  # delta_R: -2° és 2° között
   fig3.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
   fig3.savefig(os.path.join(mappa, "Figure_3_kin.pdf"),
              format="pdf",     bbox_inches="tight")
-
+  felulnezet_abrak(
+    "Figure_3_kin_felulnezet.pdf",
+    deg_F_grid,
+    deg_R_grid,
+    Z3,
+      color="yellow",
+      alpha=0.45,
+    gorbek=[
+        (res3[-1/15]["d_F"], res3[-1/15]["d_R"],
+         res3[-1/15]["ay"],
+         {"color": "c", "linewidth": 3.5, "label": "SWA = -1°"}),
+        (res3[-5/15]["d_F"], res3[-5/15]["d_R"],
+         res3[-5/15]["ay"],
+         {"color": "g", "linewidth": 3.5, "label": "SWA = -5°"})
+    ],
+    xlim=(-2, 0),
+    ylim=(-2, 2),
+    zlabel=r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]"
+  )
 
   # 4. Grafikon: ay felület (130 km/h)
   u4 = 130 / 3.6
@@ -852,8 +1068,8 @@ if __name__ == '__main__':
       deg_F_grid,
       deg_R_grid,
       Z4,
-      cmap='magma',
-      alpha=0.75,
+      color="yellow",
+      alpha=0.45,
       rcount=50,
       ccount=50,
       rasterized=True
@@ -876,11 +1092,27 @@ if __name__ == '__main__':
       bbox_to_anchor=(1.20, 1.0),
       fontsize=10
   )
-  ax4.set_xlim(-20, 0)   # delta_F: -20° és 0° között
-  ax4.set_ylim(-20, 10)  # delta_R: -20° és 10° között
+  ax4.set_xlim(-2, 0)   # delta_F: -2° és 0° között
+  ax4.set_ylim(-2, 2)  # delta_R: -2° és 2° között
   fig4.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
   fig4.savefig(os.path.join(mappa, "Figure_4_kin.pdf"),
              format="pdf",     bbox_inches="tight")
+  felulnezet_abrak(
+    "Figure_4_kin_felulnezet.pdf",
+    deg_F_grid,
+    deg_R_grid,
+    Z4,
+    color="yellow",
+    alpha=0.45,
+    gorbek=[
+        (res4[-1/15]["d_F"], res4[-1/15]["d_R"],
+         res4[-1/15]["ay"],
+         {"color": "m", "linewidth": 3.5, "label": "SWA = -1°"})
+    ],
+    xlim=(-2, 0),
+    ylim=(-2, 2),
+    zlabel=r"$|a_{y,\mathrm{sofőr}}|$ [m/s$^2$]"
+  )
   plt.show()
 
 
@@ -948,6 +1180,27 @@ if __name__ == '__main__':
   fig1.subplots_adjust(left=0.05, right=0.85, bottom=0.12, top=0.92)
   fig1.savefig(os.path.join(mappa, "Figure_1_kin.pdf"),
              format="pdf",     bbox_inches="tight")
+  felulnezet_abrak(
+    "Figure_1_kin_felulnezet.pdf",
+    deg_F_grid,
+    deg_R_grid,
+    np.minimum(R1, r_plot_max),
+    cmap="viridis_r",
+    gorbek=[
+        (
+            res1[-30/15]["d_F"],
+            res1[-30/15]["d_R"],
+            res1[-30/15]["R"],
+            {
+                "color": "red",
+                "linewidth": 3.5,
+                "label": "SWA = -30°"
+            }
+        )
+    ] if -30/15 in res1 else None,
+    ylim=(0, 25),
+    zlabel="R [m]"
+)
   
   # 2. Grafikon: ay felület (50 km/h)
   u2 = 50 / 3.6
@@ -1027,12 +1280,18 @@ if __name__ == '__main__':
         bbox_to_anchor=(1.20, 1.0),
         fontsize=9
   )
-  ax2.set_xlim(-5, 0)   
-  ax2.set_ylim(-2.5, 2.5)  
+  ax2.set_xlim(-2, 0)   
+  ax2.set_ylim(-2, 2)  
   plt.tight_layout()
   fig2.savefig(os.path.join(mappa, "Figure_2_kin_kom.pdf"),
              format="pdf",     bbox_inches="tight")
-
+  komfort_felulnezet(
+    50, Z2, res2,
+    [(-5/15, "c"), (-10/15, "g")],
+    "Figure_2_kin_kom_felulnezet.pdf",
+    ax2
+)
+ 
   # 3. Grafikon: ay felület (90 km/h)
   u3 = 90 / 3.6
   d_v3, om3, v3, asx3, asy3, xP3, yP3, R3 = kinematika(
@@ -1109,12 +1368,17 @@ if __name__ == '__main__':
         bbox_to_anchor=(1.20, 1.0),
         fontsize=9
     )
-  ax3.set_xlim(-5, 0)
-  ax3.set_ylim(-2.5, 2.5)
+  ax3.set_xlim(-2, 0)
+  ax3.set_ylim(-2, 2)
   plt.tight_layout()
   fig3.savefig(os.path.join(mappa, "Figure_3_kin_kom.pdf"),
              format="pdf",     bbox_inches="tight")
-
+  komfort_felulnezet(
+    90, Z3, res3,
+    [(-1/15, "c"), (-5/15, "g")],
+    "Figure_3_kin_kom_felulnezet.pdf",
+    ax3
+)
   # 4. Grafikon: ay felület (130 km/h)
   u4 = 130 / 3.6
   d_v4, om4, v4, asx4, asy4, xP4, yP4, R4 = kinematika(
@@ -1187,11 +1451,17 @@ if __name__ == '__main__':
       bbox_to_anchor=(1.20, 1.0),
       fontsize=10
 )
-  ax4.set_xlim(-5, 0)
-  ax4.set_ylim(-2.5, 2.5)
+  ax4.set_xlim(-2, 0)
+  ax4.set_ylim(-2, 2)
   plt.tight_layout()
   fig4.savefig(os.path.join(mappa, "Figure_4_kin_kom.pdf"),
              format="pdf",     bbox_inches="tight")
+  komfort_felulnezet(
+    130, Z4, res4,
+    [(-1/15, "m")],
+    "Figure_4_kin_kom_felulnezet.pdf",
+    ax4
+  )
   plt.show()
 
 
