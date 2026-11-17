@@ -42,9 +42,22 @@ Closed form (linear fit of a*, max error over |R| in [26, 96] m given in bracket
 
 Validity
     |R| in [26, 96] m and a_n in [2, 4] m/s^2 (V about 26 to 71 km/h); typical participant
-    (random intercepts = 0); visual-manual NDRA (SuRT smartphone game). Outside |R| in
-    [26, 96] the result is NaN, or the boundary value with clip=True. p_opt is NaN whenever
+    (random intercepts = 0); visual-manual NDRA (SuRT smartphone game). p_opt is NaN whenever
     V^2/|R| is outside [2, 4] (no extrapolation in acceleration).
+
+Whole steering domain (clip=True, the default)
+    On a grid of steering angles (|dF| <= 45 deg, |dR| <= 25 deg) the radius of S runs from
+    about 2 m to infinity (R = +-inf for parallel steering), so most of the grid lies outside
+    the radii of the study. To keep a_opt defined everywhere, a_opt is held at its boundary
+    value outside [26, 96] m:
+        |R| < 26 m:  a*(26) = 3.76 (no NDRA), 3.21 (NDRA)
+        |R| > 96 m:  a*(96) = 2.75 (no NDRA), 2.43 (NDRA)
+    This is the most conservative choice. Evaluating the Table 2 logit model outside the
+    radii it was fitted on gives a* < 2 m/s^2 for |R| > ~200 m (e.g. 1.37 m/s^2 at 500 m),
+    i.e. below the lowest acceleration actually driven, and the linear fit becomes negative
+    for |R| > ~280 m; neither is supported by the data. Comfort.in_range marks the points
+    where a_opt comes from the measured radius range. clip=False restores the old
+    behaviour (NaN outside [26, 96] m).
 """
 
 from typing import NamedTuple
@@ -108,17 +121,19 @@ def radius_and_delta(delta_F, delta_R, a=A_CG, b=B_CG):
 
 
 class Comfort(NamedTuple):
-    a_opt: np.ndarray   # comfort-optimal total (normal) acceleration [m/s^2]
-    ax_opt: np.ndarray  # its body-frame x component [m/s^2]
-    ay_opt: np.ndarray  # its body-frame y component [m/s^2]
-    p_opt: np.ndarray   # P(rated Optimal) at the given V; NaN if V^2/|R| outside [2, 4]
+    a_opt: np.ndarray     # comfort-optimal total (normal) acceleration [m/s^2]
+    ax_opt: np.ndarray    # its body-frame x component [m/s^2]
+    ay_opt: np.ndarray    # its body-frame y component [m/s^2]
+    p_opt: np.ndarray     # P(rated Optimal) at the given V; NaN if V^2/|R| outside [2, 4]
+    in_range: np.ndarray  # True where |R| is inside the radii of the study [26, 96] m
 
 
 def _an_optimal(V, R, delta, ndra, clip):
     V, R = np.asarray(V, dtype=float), np.asarray(R, dtype=float)
     R_abs = np.abs(R)
     R_eval = np.clip(R_abs, R_MIN, R_MAX)
-    valid_R = clip | ((R_abs >= R_MIN) & (R_abs <= R_MAX))
+    in_range = (R_abs >= R_MIN) & (R_abs <= R_MAX)
+    valid_R = clip | in_range
     a_opt = np.where(valid_R, np.interp(R_eval, _R_TAB, _A_TAB[ndra]), np.nan)
 
     if delta is None:
@@ -130,18 +145,20 @@ def _an_optimal(V, R, delta, ndra, clip):
     a_n = V**2 / R_abs
     valid_a = (a_n >= A_MIN) & (a_n <= A_MAX)
     p_opt = np.where(valid_R & valid_a, p_optimal(np.clip(a_n, A_MIN, A_MAX), R_eval, ndra), np.nan)
-    return Comfort(a_opt, ax_opt, ay_opt, p_opt)
+    return Comfort(a_opt, ax_opt, ay_opt, p_opt, in_range)
 
 
-def an_optimal_NDRA(V, R, delta=None, clip=False):
+def an_optimal_NDRA(V, R, delta=None, clip=True):
     """Comfort-optimal acceleration, passenger engaged in a visual-manual NDRA.
-    V [m/s], R [m] (signed), delta [rad]; scalars or numpy arrays (broadcast)."""
+    V [m/s], R [m] (signed), delta [rad]; scalars or numpy arrays (broadcast).
+    clip=True: boundary value outside |R| in [26, 96] m (see module docstring)."""
     return _an_optimal(V, R, delta, 1, clip)
 
 
-def an_optimal_noNDRA(V, R, delta=None, clip=False):
+def an_optimal_noNDRA(V, R, delta=None, clip=True):
     """Comfort-optimal acceleration, passenger watching the road (no NDRA).
-    V [m/s], R [m] (signed), delta [rad]; scalars or numpy arrays (broadcast)."""
+    V [m/s], R [m] (signed), delta [rad]; scalars or numpy arrays (broadcast).
+    clip=True: boundary value outside |R| in [26, 96] m (see module docstring)."""
     return _an_optimal(V, R, delta, 0, clip)
 
 
@@ -154,7 +171,7 @@ if __name__ == "__main__":
         V = V_kmh / 3.6
         c = an_optimal_noNDRA(V, R, delta)
         a_S = V**2 / np.abs(R)                     # steady-state |a| of S on the grid
-        ok = np.isfinite(c.a_opt)
+        ok = c.in_range
         print(f"V={V_kmh:3d} km/h: {ok.mean():5.1%} of grid with |R| in [26, 96] m; "
               f"there a_S/a* = {np.nanmin(a_S[ok] / c.a_opt[ok]):.2f} .. "
               f"{np.nanmax(a_S[ok] / c.a_opt[ok]):.2f}; "
