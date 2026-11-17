@@ -1588,7 +1588,7 @@ for sorszam, V_kmh in enumerate((10, 50, 90, 130), start=1):
 )
 
 # ----------------------------------------------------
-# CSAK ELSŐKERÉK-KORMÁNYZÁS – SOFŐR OLDALGYORSULÁSA
+# CSAK ELSŐKERÉK-KORMÁNYZÁS
 # ----------------------------------------------------
 
 esetek_2WS = [
@@ -1600,15 +1600,15 @@ esetek_2WS = [
     (130, -1),
 ]
 
-print("\nCSAK ELSŐKERÉK-KORMÁNYZÁS – SOFŐR OLDALGYORSULÁSA")
-print("=" * 75)
+print("\nCSAK ELSŐKERÉK-KORMÁNYZÁS")
+print("=" * 90)
 
 for V_kmh, SWA in esetek_2WS:
 
-    # Sebesség átváltása
     u = V_kmh / 3.6
+    delta_R = 0.0
 
-    # Ekvivalens kormányzási szög
+    # Ekvivalens céljármű-kormányszög
     delta = np.radians(SWA / 15)
 
     # Első kerék tényleges kormányzási szöge
@@ -1616,15 +1616,22 @@ for V_kmh, SWA in esetek_2WS:
         (a + b) / b * np.tan(delta)
     )
 
-    # Hátsó kerék nem kormányoz
-    delta_R = 0.0
-
     # Kinematikai számítás
-    _, omega_z, _, a_sx, a_sy, _, _, _ = kinematika(
+    _, omega_z, _, a_sx, a_sy, _, _, R = kinematika(
         u, delta_F, delta_R, a, b
     )
 
-    # Sofőr oldalgyorsulása
+    # 10 km/h esetén csak a fordulási sugár kiírása
+    if V_kmh == 10 and SWA == -30:
+        print(
+            f"V = {V_kmh:3d} km/h | "
+            f"SWA = {SWA:6.1f}° | "
+            f"R = {float(R):.4f} m | "
+            f"delta_F = {np.degrees(delta_F):.4f}°"
+        )
+        continue
+
+    # Többi esetben a sofőr oldalgyorsulása
     _, ay_driver, _ = gyorsulas_sofor(
         a_sx, a_sy, omega_z, X_driver, Y_driver
     )
@@ -1632,8 +1639,7 @@ for V_kmh, SWA in esetek_2WS:
     print(
         f"V = {V_kmh:3d} km/h | "
         f"SWA = {SWA:6.1f}° | "
-        f"delta_F = {np.degrees(delta_F):8.4f}° | "
-        f"|ay_sofőr| = {abs(ay_driver):.4f} m/s²"
-    )
-
+        f"|ay_sofőr| = {abs(float(ay_driver)):.4f} m/s²"
+    ) 
+    
 plt.show()
