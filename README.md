@@ -1,4 +1,5 @@
 #Ebben a mappában találhatóak a szakdolgozatomhoz készült szimulációk
+
 #A bicikli_szimulacio_kin.py-ben egy hőtérképen vizsgáltam a kinematikai modellt, ahol az autóbelseje felülnézetben szerepel, és a különböző paraméterek segítségével lehet állítani, hogy milyen gyorsulás érték hasson az autóra
 #Az esetek_din.py programban pedig a dinamikus modell teljes szimulációja szerepel
 #Az esetek_kin.py-ben pedig a kinematikus modell teljes szimulációja szerepel
